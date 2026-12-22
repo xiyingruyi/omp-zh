@@ -35,7 +35,7 @@ function latestSnapshot(dir: string): { path: string; version: string } | undefi
 
 const snapshotDirPath = join(PACKAGE_ROOT, "scripts");
 const snapshotEntry = latestSnapshot(snapshotDirPath);
-const SNAPSHOT = snapshotEntry?.path ?? join(snapshotDirPath, "snapshot-19.8.6.json");
+const SNAPSHOT = snapshotEntry?.path ?? join(snapshotDirPath, "snapshot-19.8.9.json");
 const PROPER_NOUNS = join(PACKAGE_ROOT, "scripts/proper-nouns.json");
 
 function readJson<T>(path: string, fallback: T): T {

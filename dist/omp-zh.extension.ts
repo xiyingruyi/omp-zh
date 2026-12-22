@@ -470,7 +470,7 @@ function restoreProperty(snapshot: PropertySnapshot): string | undefined {
 
 
 /** 随包发的快照只作校准基线；运行时按宿主版本另有 `snapshot-<版本>.json`。 */
-const SNAPSHOT_FILE_NAME = "snapshot-19.8.6.json";
+const SNAPSHOT_FILE_NAME = "snapshot-19.8.9.json";
 
 /**
  * 仓库根。
@@ -3287,7 +3287,7 @@ function scopeIncludes(config: ZhConfig, area: Exclude<ZhScope, "all">): boolean
 
 // ── index.ts ──
 /**
- * omp-zh —— oh-my-pi 19.8.6 简体中文汉化扩展。
+ * omp-zh —— oh-my-pi 19.8.9 简体中文汉化扩展。
  *
  * 覆盖：
  *  - 设置面板：条目名、说明、告警、选项标签、分组标题（settings 面）
@@ -3797,7 +3797,7 @@ async function handleCommand(args: string, ctx: ExtensionContextLike): Promise<v
 
 function ompZh(pi: ExtensionApiLike): void {
 	runtime.diagnostics.setLogger(pi.logger);
-	// 扩展 API 不含版本号；根包的 `VERSION` 常量（`19.8.6`）才是可靠来源。
+	// 扩展 API 不含版本号；根包的 `VERSION` 常量（`19.8.9`）才是可靠来源。
 	const version = (root as { VERSION?: unknown }).VERSION;
 	runtime.hostVersion = typeof version === "string" && version.length > 0 ? version : undefined;
 	const agentDir = hostAgentDir();

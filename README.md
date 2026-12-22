@@ -1,8 +1,8 @@
 # omp-zh
 
-`oh-my-pi`（omp）**19.8.6** 的简体中文汉化扩展。通过 `omp plugin` 安装，入口为仓库内的单文件 `dist/omp-zh.extension.ts`。
+`oh-my-pi`（omp）**19.8.9** 的简体中文汉化扩展。通过 `omp plugin` 安装，入口为仓库内的单文件 `dist/omp-zh.extension.ts`。
 
-> 只针对 omp 19.8.6 实测过。扩展依赖宿主的内部子路径（`config/registry` 等），升级 omp 后：
+> 只针对 omp 19.8.9 实测过。扩展依赖宿主的内部子路径（`config/registry` 等），升级 omp 后：
 > `/zh-cn doctor` 会按新版本自动重检（没有该版本快照时按“上游有、词表没有”判缺词，并在会话结束时
 > 把新快照写到 `<agentDir>/omp-zh-pending/`），再跑 `bun scripts/coverage.ts` 补词表即可。
 
@@ -36,10 +36,10 @@
 
 ## 安装
 
-需要 omp **19.8.6** 或更高版本。
+需要 omp **19.8.9** 或更高版本。
 
 ```bash
-omp plugin install github:Krimoire/omp-zh
+omp plugin install github:xiyingruyi/omp-zh
 ```
 
 安装后启动 omp，输入 `/zh-cn status` 查看状态。卸载：`omp plugin uninstall omp-zh`。
@@ -138,10 +138,10 @@ omp 19.8.6 由宿主重写扩展**入口模块**里的裸包名（`@oh-my-pi/*`�
 
 | 类别 | 覆盖 |
 |---|---|
-| 设置项（label + description） | 544 / 544 |
+| 设置项（label + description） | 548 / 548 |
 | 命令与子命令 | 259 / 259 |
 | 设置分组 | 64 / 64 |
-| 选项标签 | 567 / 567 |
+| 选项标签 | 573 / 573 |
 | 界面文案 exact | 248 / 248 |
 
 产品专名（如 `Agent`、`Subagent`、`omp`、`MCP`）、字体/格式名、量化档位与采样后缀（如 `Nerd Font`、`q4`、`:nitro`、`Amazon S3`）按汉化边界保留英文，

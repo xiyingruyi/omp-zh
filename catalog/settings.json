@@ -159,6 +159,10 @@
 		"label": "浏览器中继",
 		"description": "通过 omp 浏览器中继驱动你自己的 Chrome 标签页。安装一次扩展（`omp browser-relay install`）；Chrome 运行时其原生宿主提供中继。优先于浏览器 CDP 地址；设 PI_BROWSER_RELAY=0 或 1 覆盖，PI_BROWSER_RELAY=only 使其成为唯一浏览器（从扩展侧栏启动的会话）。Subagent 会跳过，除非 open 传 app: \"relay\" 或中继是唯一浏览器"
 	},
+	"browser.relayBrowser": {
+		"label": "浏览器中继的目标浏览器",
+		"description": "`omp browser-relay install` 注册扩展、`omp browser-relay chill` 重启所用的浏览器。自动：装了 Google Chrome 就用它，否则用找到的第一个受支持的浏览器；指定的浏览器没装会如实报错，绝不换成别的"
+	},
 	"browser.relayUrl": {
 		"label": "浏览器中继地址",
 		"description": "覆盖本地浏览器中继发现，例如访问从另一台机器转发来的中继"
@@ -295,6 +299,10 @@
 		"label": "空闲压缩",
 		"description": "空闲超过阈值时压缩上下文（前缀稳定的方法在空闲计时器上执行，无前缀方法留到冷恢复时执行）"
 	},
+	"compaction.idleMethodOrder": {
+		"label": "空闲压缩方法顺序",
+		"description": "空闲压缩的优先回退顺序；无前缀方法（如 shake、smolscan、snapcompact）留到冷恢复时执行，前缀稳定的方法（remote、handoff、soft）在空闲计时器上执行"
+	},
 	"compaction.idleThresholdTokens": {
 		"label": "空闲压缩阈值",
 		"description": "触发空闲压缩的 token 数阈值"
@@ -315,6 +323,10 @@
 		"label": "Remote 压缩 V2",
 		"description": "对兼容的远程压缩模型使用 Responses 流式压缩"
 	},
+	"compaction.spotlightTargetTokens": {
+		"label": "Spotlight 目标 token 数",
+		"description": "Spotlight 上下文压缩与逐步裁剪的目标 token 预算"
+	},
 	"compaction.supersedeReads": {
 		"label": "取代过期读取",
 		"description": "同一文件被重新读取时修剪旧的读取结果（缓存感知，每轮运行）"
@@ -331,6 +343,10 @@
 		"label": "补全通知",
 		"description": "Agent 完成一轮或计划待批准时通知"
 	},
+	"composer.bar": {
+		"label": "输入区栏",
+		"description": "原生输入区栏（Tern 的）在模型、effort 与发送旁显示什么。文件夹、分支与拉取请求固定在其余项之前，花费固定在它们之后；其余项按此顺序从左到右显示，栏太窄时从最后一项开始隐藏"
+	},
 	"composer.predictionAlternatives": {
 		"label": "预测备选数",
 		"description": "请求最多四条不同预测而不是一条，最可能的在前。草稿匹配哪条，幽灵文本就显示哪条；插入一条后再按 󰌒 可挑另一条。同一个请求只多返回几个输出 token"
@@ -338,6 +354,10 @@
 	"composer.predictions": {
 		"label": "输入区预测",
 		"description": "回合完成后，请当前模型预测你的下一条消息，并在空输入区以幽灵文本显示；󰌒 或 → 可插入而不发送。额外用量：每个完成的回合都会对整个对话多发一次计费请求（计入 /stats）"
+	},
+	"composer.predictionTimeoutMs": {
+		"label": "补全预测超时",
+		"description": "等待补全预测的时长；超过仍未到达的预测不再显示。在预测经常超时的慢速提供方上可调高"
 	},
 	"composer.providerIcon": {
 		"label": "提供方图标",
@@ -354,6 +374,10 @@
 	"composer.tokenRate": {
 		"label": "生成速率",
 		"description": "显示实时生成 tok/s：在工作行会话标题旁，或原生输入区栏里思考等级之后（最后一次读数在轮次之间保留）。由流式增量估算，并在每条消息完成时按提供方计费的输出数校正"
+	},
+	"computer.agentCursor": {
+		"label": "电脑操作 Agent 光标",
+		"description": "在 Agent 指向、点击和拖动的位置显示一个独立的动态光标（绝不移动你的指针；不会出现在截图里）。在下次桌面操作会话生效"
 	},
 	"computer.display": {
 		"label": "电脑操作显示",
@@ -374,6 +398,10 @@
 	"computer.takeover": {
 		"label": "电脑操作接管",
 		"description": "窗口输入接管（真实指针与键盘；按 Esc 停止）而不是在后台运行"
+	},
+	"context.applyToolChangesImmediately": {
+		"label": "立即应用工具变更",
+		"description": "启用、停用或连接工具与 MCP 服务器后立即让模型感知。每次变更都会重写已缓存的提示词前缀，因此下一次请求要按完整输入价格计费（提示词缓存失效）。关闭时在缓存仍热时暂存变更并告知模型改了什么；变更会在下次刷新、压缩或 /reload 时应用。提示词缓存不过期的模型无论如何都会立即应用变更"
 	},
 	"contextFiles.extra": {
 		"label": "额外上下文文件",
@@ -398,6 +426,10 @@
 	"dev.autoqaPush.endpoint": {
 		"label": "Auto QA 推送端点",
 		"description": "接收 Auto QA JSON 报告的完整 URL（默认 https://qa.omp.sh/v1/grievances）"
+	},
+	"dev.perfSampling": {
+		"label": "后台 CPU 采样",
+		"description": "Agent 运行期间，每隔 5-20 秒的随机间隔对每个线程做一次 CPU 采样；守护进程把 CPU 热点与事件循环卡顿汇总到 Agent 目录下的 perf/perf.db 里"
 	},
 	"disassembler.backend": {
 		"label": "反汇编器",
@@ -443,6 +475,10 @@
 		"label": "平滑流式",
 		"description": "分块到达时平滑呈现助手文本与流式工具输入（Tern 会自己逐字打出助手文本）"
 	},
+	"display.stepSummaries": {
+		"label": "步骤摘要",
+		"description": "在每个工具调用步骤的用量行上方，用平实的语言写一句说明；被折叠进读取组的读取步骤没有自己的行，也不配说明。每条说明都会向 tiny 角色的模型发一个小请求，除非开了 models.offline，否则可能是另一家提供方。请求只带上该步骤的文本、工具调用与结果，不带你的提问和模型的思考"
+	},
 	"display.subagentLivePreview": {
 		"label": "Subagent 实时预览",
 		"description": "在固定的 Subagent 行下方显示其当前（或最近一次）工具调用"
@@ -450,6 +486,14 @@
 	"display.toolActivity": {
 		"label": "工具活动",
 		"description": "模型发起的工具调用如何显示在对话记录里（concise 每次调用画一行状态；工具输出开关可展开完整卡片）"
+	},
+	"display.usage.enabled": {
+		"label": "用量行",
+		"description": "在助手回复下显示用量；用“用量项”选择显示哪些内容"
+	},
+	"display.usage.items": {
+		"label": "用量项",
+		"description": "轮次项在结束一轮的答案下画一行；请求项在每次请求下画一行"
 	},
 	"doubleEscapeAction": {
 		"label": "双击 Esc 动作",
@@ -715,6 +759,10 @@
 		"label": "为文本模型描述图像",
 		"description": "图像附给不支持视觉的模型时，存到 local:// 并注入由支持视觉的模型生成的描述，而不是丢弃"
 	},
+	"images.evictionStep": {
+		"label": "图像与音频淘汰步长",
+		"description": "当会话持有的图像、图像字节数或已解码音频超过提供方允许的上限时，按该上限的这个百分比为步长丢弃最旧的内容。步长越大一次丢弃越多，但重写已缓存提示词的次数越少；0 只丢弃超出的部分，导致每新增一张超出上限的图像或一段录音都破坏提示词缓存。"
+	},
 	"images.noAutoResize": {
 		"label": "保留原始图像尺寸",
 		"description": "停止为兼容性把大图缩到最大 1568px：附件与 @file 图像保留原始尺寸，提供方可能拒绝。扩展 before_agent_start 载荷与自定义消息里的图像仍受限。扩展上下文钩子加入的图像不缩放，但模型无法解码的 WebP 在开启时按原始尺寸重新编码"
@@ -811,9 +859,41 @@
 		"label": "实时端点 API 密钥",
 		"description": "只发给实时端点的 Bearer 密钥：字面量、环境变量名，或 !command"
 	},
+	"live.autoGain": {
+		"label": "实时自动增益",
+		"description": "在实时通话中自动调整本机麦克风的音量"
+	},
+	"live.echoCancellation": {
+		"label": "实时回声消除",
+		"description": "从本机麦克风里去掉通话自身的声音，这样不用耳机也能用扬声器"
+	},
 	"live.endpoint": {
 		"label": "实时端点",
 		"description": "OpenAI Realtime WebRTC 兼容服务器的基础地址（例如 http://127.0.0.1:8080/v1），用于实时语音而不是 Codex 或 Stencil Cloud；留空使用 live.provider"
+	},
+	"live.idleStopMinutes": {
+		"label": "实时空闲停止",
+		"description": "实时通话的音频在本机或 Tern 查看器上运行时，在这么多分钟没有语音或 Agent 工作后结束通话（静音的通话仍按分钟计费）；0 则保持通话开启，直到你手动结束"
+	},
+	"live.inputDevice": {
+		"label": "实时麦克风",
+		"description": "本机上实时语音会话的麦克风，按设备 id 指定；留空使用系统默认"
+	},
+	"live.model": {
+		"label": "实时模型",
+		"description": "Stencil Cloud 实时通话使用的语音模型；Codex 与自定义实时端点使用各自配置"
+	},
+	"live.noiseSuppression": {
+		"label": "实时噪声抑制",
+		"description": "在实时通话中抑制本机麦克风里的持续背景噪声"
+	},
+	"live.outputDevice": {
+		"label": "实时扬声器",
+		"description": "本机上实时语音会话的扬声器，按设备 id 指定；留空使用系统默认"
+	},
+	"live.provider": {
+		"label": "实时提供方",
+		"description": "运行实时语音通话的服务；live.endpoint 可覆盖它"
 	},
 	"live.sleepPrevention": {
 		"label": "实时防休眠",
@@ -821,7 +901,7 @@
 	},
 	"live.voice": {
 		"label": "实时语音",
-		"description": "实时语音会话的音色，可按 id 或名称指定；留空使用你在 ChatGPT 账号中选定的音色（Stencil Cloud：marin）。Stencil Cloud 与自定义实时端点接受其他名称（在配置中设置）"
+		"description": "实时语音会话的音色，可按 id 或名称指定；留空使用你在 ChatGPT 账号中选定的音色（Stencil Cloud：marin，Grok Voice：eve）。Stencil Cloud 与自定义实时端点接受其他名称（在配置中设置）；若名称不存在，Grok Voice 会回退为 eve"
 	},
 	"loop.conditionTimeoutMs": {
 		"label": "循环条件超时（毫秒）",
@@ -918,6 +998,10 @@
 	"mcp.idleStopMinutes": {
 		"label": "MCP 空闲停止",
 		"description": "共享 MCP 服务器空闲超过这么多分钟后停止；下次请求时重启"
+	},
+	"mcp.namespaceThreshold": {
+		"label": "MCP 命名空间阈值",
+		"description": "工具数超过此值的 MCP 服务器会呈现为一个命名空间——一个 eval 全局对象和一个 mcp-<server> bash 命令——并按共享名称前缀（auth_*、cloud_*）分组其工具；0 停用"
 	},
 	"mcp.notificationDebounceMs": {
 		"label": "MCP 通知去抖",
@@ -1053,7 +1137,7 @@
 	},
 	"modelRoleStorage": {
 		"label": "模型角色存储",
-		"description": "模型选择器的角色分配保存在哪里"
+		"description": "模型角色修改的生效范围，以及切换预设时是否同时更改启动预设"
 	},
 	"omitThinking": {
 		"label": "省略思考摘要",
@@ -1131,6 +1215,10 @@
 		"label": "Anthropic 缓存保活",
 		"description": "你活跃时保持 Claude 订阅会话的 1 小时提示词缓存热态，每 30 秒续期（Anthropic `cache-keepalive-2026-09-03` beta，账号支持时）。续期期间缓存约在最后一次续期后 5 分钟过期，而不是最后一次请求后 1 小时"
 	},
+	"providers.anthropic.dumpRefusals": {
+		"label": "保存被拒请求",
+		"description": "Claude 拒绝某个请求时，把该请求和拒绝前已流式返回的内容存到 ~/.omp/logs/http-400-requests/（保留 7 天、总计 64 MB）；报错信息里会给出文件名"
+	},
 	"providers.anthropic.serverSideFallback": {
 		"label": "Anthropic 服务端回退 (Fable 5)",
 		"description": "Claude Fable 5 / Mythos 5 请求被 Anthropic 安全分类器拦截时，在服务端改用 Claude Opus 5 重试（Anthropic `server-side-fallback-2026-06-01` beta）。需显式开启——保持关闭会为所有请求保留回退前的行为"
@@ -1159,6 +1247,10 @@
 		"label": "缓存预热策略",
 		"description": "刷新不再划算时如何桥接长工具调用：在缓存过期前压缩历史，或让它过期"
 	},
+	"providers.deltaTunnel": {
+		"label": "增量隧道",
+		"description": "每个会话通过一条 WebSocket 发送 omp pass 和 auth-gateway 请求，只上传自上次请求以来变化的内容；服务器拒绝时回退到 HTTP"
+	},
 	"providers.fetch": {
 		"label": "Fetch 提供方",
 		"description": "fetch/read URL 工具的读取后端优先级"
@@ -1166,6 +1258,10 @@
 	"providers.fireworksTier": {
 		"label": "Fireworks 服务层",
 		"description": "Fireworks 请求的服务路径。Priority 发送 `service_tier: \"priority\"`，在高峰时更可靠但更贵；Standard 不发送。Fast（`-fast`）模型忽略此项——Fast 是它自己的服务路径"
+	},
+	"providers.geminiStreamToolArguments": {
+		"label": "Gemini 流式工具参数",
+		"description": "在 Gemini 3+ 生成工具调用参数时流式传输（Vertex AI、Google AI Ultra）。长调用会显示进度而不是静默流式，但以格式错误失败的情况频繁得多"
 	},
 	"providers.kimiApiFormat": {
 		"label": "Kimi API 格式",
@@ -1226,6 +1322,10 @@
 	"providers.webKeyless": {
 		"label": "免密钥网络服务",
 		"description": "允许网络搜索与 URL 读取在无凭据时使用第三方服务：免密钥的 Parallel、Exa、Firecrawl、Keenable 与 Perplexity，Jina 阅读器，以及抓取式引擎（Startpage、DuckDuckGo、Ecosia、Google、Mojeek、Hacker News）。关闭：只运行你配置过的服务"
+	},
+	"providers.webSearchProviderChoice": {
+		"label": "由模型选择搜索引擎",
+		"description": "允许模型为每次请求从你的联网搜索链里挑一个引擎。被挑中的引擎不会回退到链上的其余引擎"
 	},
 	"providers.webSearchTimeoutSeconds": {
 		"label": "网络搜索超时",
@@ -1459,6 +1559,10 @@
 		"label": "Spotlight 实验",
 		"description": "用 Stencil Spotlight 塑形工具输出、排序 find 结果并压缩上下文，同时把每个塑形结果记入会话。关闭后不会调用 Spotlight"
 	},
+	"spotlight.model": {
+		"label": "Spotlight 模型",
+		"description": "Spotlight 使用的排序模型。自定义端点请在 spotlight.model 中设置其模型 ID"
+	},
 	"ssh.multiplexing": {
 		"label": "SSH 多路复用",
 		"description": "为 ssh:// 的读、写与探测按主机共享一个 OpenSSH ControlMaster 连接。关闭则不传 ControlMaster/ControlPath/ControlPersist 选项，让 ssh_config（或 ssh 包装脚本）原样生效，每次调用各自建立连接"
@@ -1519,6 +1623,10 @@
 		"label": "引导模式",
 		"description": "Agent 工作时如何处理排队消息"
 	},
+	"steeringTarget": {
+		"label": "引导目标",
+		"description": "Agent 工作时按 Enter 做什么：steer 把消息发给 Agent；aside 以 Agent 的口吻立即回答，来自每次运行的一条旁支对话，并且只在需要 Agent 执行的请求上引导 Agent"
+	},
 	"stream.redactPatterns": {
 		"label": "额外脱敏规则",
 		"description": "在环境变量/secrets.yml 值与内置凭据形态之外，额外从每条流式行中脱敏的正则表达式"
@@ -1550,6 +1658,10 @@
 	"task.batch": {
 		"label": "批量任务调用",
 		"description": "把 task 工具切到批量形态：一次调用携带 { context, tasks[] }——每项一个 Subagent，可逐项指定 agent（默认用会话的派生策略 Agent）、逐项隔离，以及前置到每份任务的必填共享 context。非阻塞 Agent 返回任务 ID，阻塞 Agent 直接返回结果。关闭则恢复扁平的单个派生 schema"
+	},
+	"task.capEffortAtParent": {
+		"label": "以父会话限制 Subagent 推理强度",
+		"description": "防止 Subagent 的思考深度超过派生它的会话：父会话的思考级别会作为子级自身级别、`effort` 提示及后续强度调整的上限（复活后同样生效），且父会话思考设为 `off` 时派生的 Subagent 也会关闭思考。关闭则允许各 Subagent 按自身配置级别思考。用户的 `^model:level` 标签始终不受限制。"
 	},
 	"task.completionProbe": {
 		"label": "Subagent 完成度探测",
@@ -1594,6 +1706,10 @@
 	"task.maxEffort": {
 		"label": "每次派生最大推理强度",
 		"description": "task 工具的逐派生推理强度提示或逐调用模型所允许的最高推理强度。显式的 `:level` 会被夹到该上限及以下的最高支持强度；省略 `:level` 则继承 Agent 的思考等级并按此值封顶；冷复活会重新应用上限。未设置、`:inherit` 与 `:off` 保持原义。逐调用模型必须支持该上限及以下的强度；即使 `max` 也不含 persistent 模式"
+	},
+	"task.maxIdleAgents": {
+		"label": "空闲 Subagent 上限",
+		"description": "同时有多少个已完成的 Subagent 留在内存里。超出后，空闲最久的立即停放写入磁盘，哪怕还没到空闲存活时长；收到消息或恢复时自动复活。0 表示不设上限"
 	},
 	"task.maxRecursionDepth": {
 		"label": "最大任务递归深度",
@@ -1695,6 +1811,10 @@
 		"label": "用进度更新代替摘要",
 		"description": "显示模型在工具调用之间写的简短进度笔记，而不是思考摘要（Claude Fable 5、Mythos 5.1+、Opus 5.5、Sonnet 5.5）"
 	},
+	"thinkingTitles": {
+		"label": "用思考标题替代摘要",
+		"description": "显示模型当前正在处理的简短实时标题，而非思考摘要（Anthropic API 上的 Claude 4 及以上版本；测试版，已启用 HIPAA 的组织会被拒绝）"
+	},
 	"tier.advisor": {
 		"label": "服务层 — 顾问",
 		"description": "顾问模型的服务层。None = 标准处理；Inherit = 跟随主 Agent 实时的逐家族服务层；选一个值则应用到顾问模型所属家族"
@@ -1767,6 +1887,10 @@
 		"label": "伪造工具结果即中止",
 		"description": "带内工具调用时，模型在回合中途开始幻觉工具结果就立即停止。关闭则让模型生成完并丢弃伪造的续写"
 	},
+	"tools.agentCursorStyle": {
+		"label": "Agent 光标样式",
+		"description": "计算机操作与 Chrome 中继使用的箭头样式，独立于终端主题"
+	},
 	"tools.approval": {
 		"label": "工具审批策略",
 		"description": "逐工具的审批策略。设为 'allow' 自动批准，'prompt' 要求确认，'deny' 拦截。覆盖在所有审批模式下都生效"
@@ -1834,6 +1958,10 @@
 	"tools.restrictedFolders": {
 		"label": "受限文件夹",
 		"description": "无论审批模式或已记住的授权，每次读、写、编辑、搜索或命令都需要显式批准的文件夹。该文件夹及其下所有内容都受限；命令按运行所在目录匹配。路径的 JSON 列表，例如 [\"~/secrets\"]"
+	},
+	"tools.textToolCalls": {
+		"label": "运行以文本写出的工具调用",
+		"description": "恢复模型以文本写出而不是调用工具的工具调用：DeepSeek、Kimi K2 与 Qwen-on-Ollama 的调用，不支持工具调用的模型的工具调用（见工具调用模式），以及回复里写出的编辑载荷。警告：这种恢复并不可靠。模型从文件、网页或图像里复述的调用，并不总能与它真正想执行的调用区分开，可能会被执行。关闭后这类调用会改为按失败上报；只影响上述模型"
 	},
 	"topK": {
 		"label": "Top-K 采样",
@@ -2062,117 +2190,5 @@
 	"worktree.onStart": {
 		"label": "启动时处理工作树",
 		"description": "新的交互式会话是否在新的链接工作树里启动"
-	},
-	"browser.relayBrowser": {
-		"label": "浏览器中继的目标浏览器",
-		"description": "`omp browser-relay install` 注册扩展、`omp browser-relay chill` 重启所用的浏览器。自动：装了 Google Chrome 就用它，否则用找到的第一个受支持的浏览器；指定的浏览器没装会如实报错，绝不换成别的"
-	},
-	"compaction.idleMethodOrder": {
-		"label": "空闲压缩方法顺序",
-		"description": "空闲压缩的优先回退顺序；无前缀方法（如 shake、smolscan、snapcompact）留到冷恢复时执行，前缀稳定的方法（remote、handoff、soft）在空闲计时器上执行"
-	},
-	"compaction.spotlightTargetTokens": {
-		"label": "Spotlight 目标 token 数",
-		"description": "Spotlight 上下文压缩与逐步裁剪的目标 token 预算"
-	},
-	"composer.predictionTimeoutMs": {
-		"label": "补全预测超时",
-		"description": "等待补全预测的时长；超过仍未到达的预测不再显示。在预测经常超时的慢速提供方上可调高"
-	},
-	"dev.perfSampling": {
-		"label": "后台 CPU 采样",
-		"description": "Agent 运行期间，每隔 5-20 秒的随机间隔对每个线程做一次 CPU 采样；守护进程把 CPU 热点与事件循环卡顿汇总到 Agent 目录下的 perf/perf.db 里"
-	},
-	"task.maxIdleAgents": {
-		"label": "空闲 Subagent 上限",
-		"description": "同时有多少个已完成的 Subagent 留在内存里。超出后，空闲最久的立即停放写入磁盘，哪怕还没到空闲存活时长；收到消息或恢复时自动复活。0 表示不设上限"
-	},
-	"display.stepSummaries": {
-		"label": "步骤摘要",
-		"description": "在每个工具调用步骤的用量行上方，用平实的语言写一句说明；被折叠进读取组的读取步骤没有自己的行，也不配说明。每条说明都会向 tiny 角色的模型发一个小请求，除非开了 models.offline，否则可能是另一家提供方。请求只带上该步骤的文本、工具调用与结果，不带你的提问和模型的思考"
-	},
-	"providers.anthropic.dumpRefusals": {
-		"label": "保存被拒请求",
-		"description": "Claude 拒绝某个请求时，把该请求和拒绝前已流式返回的内容存到 ~/.omp/logs/http-400-requests/（保留 7 天、总计 64 MB）；报错信息里会给出文件名"
-	},
-	"providers.webSearchProviderChoice": {
-		"label": "由模型选择搜索引擎",
-		"description": "允许模型为每次请求从你的联网搜索链里挑一个引擎。被挑中的引擎不会回退到链上的其余引擎"
-	},
-	"providers.deltaTunnel": {
-		"label": "增量隧道",
-		"description": "每个会话通过一条 WebSocket 发送 omp pass 和 auth-gateway 请求，只上传自上次请求以来变化的内容；服务器拒绝时回退到 HTTP"
-	},
-	"providers.geminiStreamToolArguments": {
-		"label": "Gemini 流式工具参数",
-		"description": "在 Gemini 3+ 生成工具调用参数时流式传输（Vertex AI、Google AI Ultra）。长调用会显示进度而不是静默流式，但以格式错误失败的情况频繁得多"
-	},
-	"context.applyToolChangesImmediately": {
-		"label": "立即应用工具变更",
-		"description": "启用、停用或连接工具与 MCP 服务器后立即让模型感知。每次变更都会重写已缓存的提示词前缀，因此下一次请求要按完整输入价格计费（提示词缓存失效）。关闭时在缓存仍热时暂存变更并告知模型改了什么；变更会在下次刷新、压缩或 /reload 时应用。提示词缓存不过期的模型无论如何都会立即应用变更"
-	},
-	"tools.textToolCalls": {
-		"label": "运行以文本写出的工具调用",
-		"description": "恢复模型以文本写出而不是调用工具的工具调用：DeepSeek、Kimi K2 与 Qwen-on-Ollama 的调用，不支持工具调用的模型的工具调用（见工具调用模式），以及回复里写出的编辑载荷。警告：这种恢复并不可靠。模型从文件、网页或图像里复述的调用，并不总能与它真正想执行的调用区分开，可能会被执行。关闭后这类调用会改为按失败上报；只影响上述模型"
-	},
-	"composer.bar": {
-		"label": "输入区栏",
-		"description": "原生输入区栏（Tern 的）在模型、effort 与发送旁显示什么。文件夹、分支与拉取请求固定在其余项之前，花费固定在它们之后；其余项按此顺序从左到右显示，栏太窄时从最后一项开始隐藏"
-	},
-	"images.evictionStep": {
-		"label": "图像淘汰步长",
-		"description": "当会话持有的图像数量（或图像字节数）超过提供方允许的上限时，按该上限的这个百分比为步长丢弃最旧的图像。步长越大一次丢弃越多，但重写已缓存提示词的次数越少；0 只丢弃超出的部分，导致每新增一张超出上限的图像都破坏提示词缓存"
-	},
-	"display.usage.enabled": {
-		"label": "用量行",
-		"description": "在助手回复下显示用量；用“用量项”选择显示哪些内容"
-	},
-	"display.usage.items": {
-		"label": "用量项",
-		"description": "轮次项在结束一轮的答案下画一行；请求项在每次请求下画一行"
-	},
-	"steeringTarget": {
-		"label": "引导目标",
-		"description": "Agent 工作时按 Enter 做什么：steer 把消息发给 Agent；aside 以 Agent 的口吻立即回答，来自每次运行的一条旁支对话，并且只在需要 Agent 执行的请求上引导 Agent"
-	},
-	"computer.agentCursor": {
-		"label": "电脑操作 Agent 光标",
-		"description": "在 Agent 指向、点击和拖动的位置显示一个独立的动态光标（绝不移动你的指针；不会出现在截图里）。在下次桌面操作会话生效"
-	},
-	"mcp.namespaceThreshold": {
-		"label": "MCP 命名空间阈值",
-		"description": "工具数超过此值的 MCP 服务器会呈现为一个命名空间——一个 eval 全局对象和一个 mcp-<server> bash 命令——并按共享名称前缀（auth_*、cloud_*）分组其工具；0 停用"
-	},
-	"live.provider": {
-		"label": "实时提供方",
-		"description": "运行实时语音通话的服务；live.endpoint 可覆盖它"
-	},
-	"live.inputDevice": {
-		"label": "实时麦克风",
-		"description": "本机上实时语音会话的麦克风，按设备 id 指定；留空使用系统默认"
-	},
-	"live.outputDevice": {
-		"label": "实时扬声器",
-		"description": "本机上实时语音会话的扬声器，按设备 id 指定；留空使用系统默认"
-	},
-	"live.echoCancellation": {
-		"label": "实时回声消除",
-		"description": "从本机麦克风里去掉通话自身的声音，这样不用耳机也能用扬声器"
-	},
-	"live.noiseSuppression": {
-		"label": "实时噪声抑制",
-		"description": "在实时通话中抑制本机麦克风里的持续背景噪声"
-	},
-	"live.autoGain": {
-		"label": "实时自动增益",
-		"description": "在实时通话中自动调整本机麦克风的音量"
-	},
-	"live.idleStopMinutes": {
-		"label": "实时空闲停止",
-		"description": "实时通话的音频在本机或 Tern 查看器上运行时，在这么多分钟没有语音或 Agent 工作后结束通话（静音的通话仍按分钟计费）；0 则保持通话开启，直到你手动结束"
-	},
-	"spotlight.model": {
-		"label": "Spotlight 模型",
-		"description": "Spotlight 使用的排序模型。自定义端点请在 spotlight.model 中设置其模型 ID"
 	}
 }

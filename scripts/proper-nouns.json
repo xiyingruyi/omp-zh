@@ -182,7 +182,13 @@
 		"xhigh",
 		"Low",
 		"Medium",
-		"High"
+		"High",
+		"Apple",
+		"GPT-Live 1.1",
+		"Grok Voice 3.0",
+		"Raster",
+		"Umbra",
+		"Shake"
 	],
 	"uiExact": [
 		"-y @modelcontextprotocol/server-github",

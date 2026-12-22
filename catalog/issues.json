@@ -1,41 +1,6 @@
 {
 	"issues": [
 		{
-			"area": "settings",
-			"key": "async.printWake.description",
-			"kind": "stale",
-			"source": "In print mode (-p, --mode json), keep running after the last prompt for managed job results and wake the session to handle them. Shell children left running with & do not hold the final answer. Off: print mode exits after its prompts, and slow bash/eval calls stay in the foreground",
-			"reason": "上游改述后台任务等待与唤醒规则：旧译文按任务结果逐轮唤醒，新原文改为等待受管结果并唤醒一次，`&` 子进程不再拖住最终回复"
-		},
-		{
-			"area": "settings",
-			"key": "compaction.idleEnabled.description",
-			"kind": "stale",
-			"source": "Compact context when idle exceeds threshold (warm-prefix methods run on the idle timer; prefix-free methods run on cold resumption)",
-			"reason": "上游补充分流规则：前缀稳定/无前缀方法分时执行"
-		},
-		{
-			"area": "settings",
-			"key": "task.batch.description",
-			"kind": "stale",
-			"source": "Switch the task tool to its batch shape: one call carries { context, tasks[] } — one subagent per item, with an optional per-item agent (defaulting to the session spawn-policy agent), per-item isolation, and a required shared context prepended to every assignment. Nonblocking agents return job IDs; blocking agents return inline. Disable to restore the flat single-spawn schema.",
-			"reason": "上游把 async.enabled 与生命周期描述换成了非阻塞/阻塞返回口径"
-		},
-		{
-			"area": "settings",
-			"key": "task.agentIdleTtlMs.description",
-			"kind": "stale",
-			"source": "How long an idle subagent stays live in memory before being parked to disk (ms). Parked agents are revived automatically when messaged or resumed. 0 turns the timer off; Max Idle Agents still applies.",
-			"reason": "上游把 0 的含义从“一直存活”改为“关闭计时器，空闲上限仍然生效”"
-		},
-		{
-			"area": "options",
-			"key": "Shake",
-			"kind": "stale",
-			"source": "Progressively compact and elide recoverable heavy content in place without an LLM call",
-			"reason": "选项说明改为“逐步压缩”，旧译文只有“就地省略”"
-		},
-		{
 			"area": "options",
 			"key": "Google Chrome",
 			"kind": "keep",
@@ -96,20 +61,6 @@
 			"reason": "产品专名，原样保留英文"
 		},
 		{
-			"area": "commands",
-			"key": "handoff",
-			"kind": "stale",
-			"source": "Compact with a handoff summary, or export a model-free continuation brief with --local",
-			"reason": "上游加了 --local（导出不需要模型的续接简报），旧译文只讲后台压缩"
-		},
-		{
-			"area": "settings",
-			"key": "edit.mode.description",
-			"kind": "stale",
-			"source": "Select the edit tool variant (sloppy, replace, patch, hashline, or apply_patch); magic takes described changes that a fast model writes; none removes the edit tool and keeps bash enabled",
-			"reason": "上游新增 sloppy 变体"
-		},
-		{
 			"area": "settings",
 			"key": "providers.openaiResponsesWebsockets.label",
 			"kind": "keep",
@@ -120,6 +71,42 @@
 			"key": "providers.openaiWebsockets.label",
 			"kind": "keep",
 			"reason": "产品名 OpenAI Codex WebSockets，原样保留英文"
+		},
+		{
+			"area": "options",
+			"key": "Shake",
+			"kind": "keep",
+			"reason": "产品专名，原样保留英文"
+		},
+		{
+			"area": "options",
+			"key": "Apple",
+			"kind": "keep",
+			"reason": "产品专名，原样保留英文"
+		},
+		{
+			"area": "options",
+			"key": "GPT-Live 1.1",
+			"kind": "keep",
+			"reason": "模型名，原样保留英文"
+		},
+		{
+			"area": "options",
+			"key": "Grok Voice 3.0",
+			"kind": "keep",
+			"reason": "模型名，原样保留英文"
+		},
+		{
+			"area": "options",
+			"key": "Raster",
+			"kind": "keep",
+			"reason": "光标样式专名，原样保留英文"
+		},
+		{
+			"area": "options",
+			"key": "Umbra",
+			"kind": "keep",
+			"reason": "光标样式专名，原样保留英文"
 		}
 	],
 	"_comment": "词表自身的问题声明：kind=stale 表示上游英文变了、译文待更（source 为上游英文原文，变了会自动转成“声明过期”）；kind=keep 表示该条目按汉化边界保留英文。已清理的 key 会在 doctor 里标为“已清理”。"
