@@ -37,6 +37,8 @@ interface Catalog {
 	settings: Record<string, { label?: string; description?: string }>;
 	/** 选项 / 枚举标签：英文 -> 中文。 */
 	options: Record<string, string>;
+	/** 按设置项 id + option.value 绑定的选项译文（优先于全局 options / exact）。 */
+	settingOptions: Record<string, Record<string, { label?: string; description?: string }>>;
 	/** 设置分组标题：英文分组 -> 中文分组。 */
 	groups: Record<string, string>;
 	/** 斜杠命令："name" 或 "name:sub" -> 中文说明。 */
@@ -114,7 +116,18 @@ const ESCAPE = /\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-Z\\-
 const WORD = /[A-Za-z0-9]/;
 
 function emptyCatalog(): Catalog {
-	return { exact: {}, prefix: [], regex: [], span: [], settings: {}, options: {}, groups: {}, commands: {}, knownIssues: [] };
+	return {
+		exact: {},
+		prefix: [],
+		regex: [],
+		span: [],
+		settings: {},
+		options: {},
+		settingOptions: {},
+		groups: {},
+		commands: {},
+		knownIssues: [],
+	};
 }
 
 function stripAnsi(text: string): string {
@@ -228,6 +241,18 @@ class Translator {
 		return this.#catalog.options[key] ?? this.#catalog.options[en];
 	}
 
+	/** 按设置项 id + option.value 取选项标签译文；未命中回落到全局 options 词表。 */
+	optionLabel(settingId: string, value: string, en: string): string | undefined {
+		return this.#catalog.settingOptions[settingId]?.[value]?.label ?? this.#catalog.options[en];
+	}
+
+	/** 按设置项 id + option.value 取选项说明译文；未命中回落到普通文案翻译。 */
+	optionDescription(settingId: string, value: string, en: string): string {
+		const scoped = this.#catalog.settingOptions[settingId]?.[value]?.description;
+		if (scoped !== undefined) return scoped;
+		return this.text(en);
+	}
+
 	/**
 	 * 热更新用的“当前译文”：当前词表命中就用当前译文，否则回落到首次应用时抓到的英文原文。
 	 *
@@ -338,6 +363,7 @@ class Translator {
 		span: number;
 		settings: number;
 		options: number;
+		settingOptions: number;
 		groups: number;
 		commands: number;
 		total: number;
@@ -345,6 +371,7 @@ class Translator {
 		const c = this.#catalog;
 		const settings = Object.keys(c.settings).length;
 		const options = Object.keys(c.options).length;
+		const settingOptions = Object.values(c.settingOptions).reduce((sum, map) => sum + Object.keys(map).length, 0);
 		const groups = Object.keys(c.groups).length;
 		const commands = Object.keys(c.commands).length;
 		return {
@@ -354,9 +381,10 @@ class Translator {
 			span: c.span.length,
 			settings,
 			options,
+			settingOptions,
 			groups,
 			commands,
-			total: Object.keys(c.exact).length + c.prefix.length + c.regex.length + c.span.length + settings + options + groups + commands,
+			total: Object.keys(c.exact).length + c.prefix.length + c.regex.length + c.span.length + settings + options + settingOptions + groups + commands,
 		};
 	}
 }
@@ -409,6 +437,15 @@ function snapshotProperty(target: object, key: string): PropertySnapshot {
 	return { target, key, descriptor: Object.getOwnPropertyDescriptor(target, key) };
 }
 
+/** 预检目标属性是否允许用 getter 改写（不产生任何副作用）。 */
+function canPatchProperty(target: object, key: string): boolean {
+	if (!target || typeof target !== "object") return false;
+	const descriptor = Object.getOwnPropertyDescriptor(target, key);
+	if (!descriptor) return Object.isExtensible(target);
+	if (!descriptor.configurable) return false;
+	return true;
+}
+
 /**
  * 把一个属性换成给定的值或 getter，返回描述符快照供 `restoreProperty` 逐字还原。
  * 失败时返回具体原因（不可写 / 不可配置 / 对象不可扩展 / defineProperty 抛错），
@@ -450,6 +487,63 @@ function restoreProperty(snapshot: PropertySnapshot): string | undefined {
 	} catch (error) {
 		return `还原失败：${error instanceof Error ? error.message : String(error)}`;
 	}
+}
+
+interface LocalizeOptionsOutcome {
+	localized: unknown[];
+	hooked: number;
+	skipped: number;
+	failed: Array<{ key: string; field: string; reason: string }>;
+}
+
+/**
+ * 选项副本隔离：不原地改写原始 `ui.options` 里的任何对象（防止污染宿主与命令参数补全共享的元数据），
+ * 而是返回克隆后的新数组，只在副本的 `label` / `description` 上装查词表的 getter。
+ */
+function localizeOptionsArray(
+	settingId: string,
+	options: readonly unknown[],
+	translator: Translator,
+	sources: Map<string, string>,
+): LocalizeOptionsOutcome {
+	let hooked = 0;
+	let skipped = 0;
+	const failed: Array<{ key: string; field: string; reason: string }> = [];
+
+	const localized = options.map((option, index) => {
+		if (!option || typeof option !== "object") {
+			skipped++;
+			return option;
+		}
+		const item = option as Record<string, unknown>;
+		const optValue = item.value !== undefined ? String(item.value) : String(index);
+		const hasLabel = typeof item.label === "string" && item.label.length > 0;
+		const hasDesc = typeof item.description === "string" && item.description.length > 0;
+		if (!hasLabel && !hasDesc) return option;
+
+		const descriptors = Object.getOwnPropertyDescriptors(option);
+		if (hasLabel && descriptors.label) descriptors.label = { ...descriptors.label, configurable: true };
+		if (hasDesc && descriptors.description) descriptors.description = { ...descriptors.description, configurable: true };
+		const copy = Object.create(Object.getPrototypeOf(option), descriptors) as Record<string, unknown>;
+
+		if (hasLabel) {
+			const key = `${settingId}.options[${index}].label`;
+			if (!sources.has(key)) sources.set(key, item.label as string);
+			const outcome = patchProperty(copy, "label", () => translator.optionLabel(settingId, optValue, sources.get(key)!) ?? sources.get(key)!);
+			if (outcome.ok) hooked++;
+			else failed.push({ key, field: `ui.options[${index}].label`, reason: outcome.reason });
+		}
+		if (hasDesc) {
+			const key = `${settingId}.options[${index}].description`;
+			if (!sources.has(key)) sources.set(key, item.description as string);
+			const outcome = patchProperty(copy, "description", () => translator.optionDescription(settingId, optValue, sources.get(key)!));
+			if (outcome.ok) hooked++;
+			else failed.push({ key, field: `ui.options[${index}].description`, reason: outcome.reason });
+		}
+		return copy;
+	});
+
+	return { localized, hooked, skipped, failed };
 }
 
 // ── i18n/catalog.ts ──
@@ -569,6 +663,7 @@ type Json = Record<string, unknown>;
 const SECTIONS: Record<string, true> = {
 	settings: true,
 	options: true,
+	settingOptions: true,
 	groups: true,
 	commands: true,
 	exact: true,
@@ -578,9 +673,10 @@ const SECTIONS: Record<string, true> = {
 };
 
 /** 直挂写法下，文件名决定条目归入哪一类。 */
-const BY_FILE: Record<string, "settings" | "options" | "groups" | "commands"> = {
+const BY_FILE: Record<string, "settings" | "options" | "settingOptions" | "groups" | "commands"> = {
 	settings: "settings",
 	options: "options",
+	"setting-options": "settingOptions",
 	groups: "groups",
 	commands: "commands",
 };
@@ -648,6 +744,25 @@ function addSetting(catalog: Catalog, id: string, entry: unknown, file: string, 
 	catalog.settings[id] = target;
 }
 
+function addSettingOptions(catalog: Catalog, id: string, entry: unknown, file: string, report: (issue: CatalogIssue) => void): void {
+	if (!isPlainObject(entry)) {
+		report({ file, reason: `设置项选项 ${id} 的值必须是对象，实际是 ${Array.isArray(entry) ? "数组" : typeof entry}` });
+		return;
+	}
+	const bucket = catalog.settingOptions[id] ?? {};
+	for (const [value, raw] of Object.entries(entry)) {
+		if (!isPlainObject(raw)) {
+			report({ file, reason: `设置项选项 ${id}[${value}] 必须是对象，实际是 ${Array.isArray(raw) ? "数组" : typeof raw}` });
+			continue;
+		}
+		const target = bucket[value] ?? {};
+		if (typeof raw.label === "string" && raw.label.length > 0) target.label = raw.label;
+		if (typeof raw.description === "string" && raw.description.length > 0) target.description = raw.description;
+		if (target.label !== undefined || target.description !== undefined) bucket[value] = target;
+	}
+	if (Object.keys(bucket).length > 0) catalog.settingOptions[id] = bucket;
+}
+
 function addStrings(
 	catalog: Catalog,
 	section: "exact" | "options" | "groups" | "commands",
@@ -676,6 +791,8 @@ function absorb(catalog: Catalog, file: string, data: Json, shard: string, repor
 			if (!isPlainObject(value)) continue;
 			if (key === "settings") {
 				for (const [id, entry] of Object.entries(value)) addSetting(catalog, id, entry, file, report);
+			} else if (key === "settingOptions") {
+				for (const [id, entry] of Object.entries(value)) addSettingOptions(catalog, id, entry, file, report);
 			} else if (key === "exact" || key === "options" || key === "groups" || key === "commands") {
 				addStrings(catalog, key, value, file, report);
 			}
@@ -684,6 +801,7 @@ function absorb(catalog: Catalog, file: string, data: Json, shard: string, repor
 		// 直挂写法：按分片类型解释。
 		if (!direct) continue;
 		if (direct === "settings") addSetting(catalog, key, value, file, report);
+		else if (direct === "settingOptions") addSettingOptions(catalog, key, value, file, report);
 		else if (typeof value === "string" && value.length > 0) catalog[direct][key] = value;
 	}
 }
@@ -967,6 +1085,24 @@ interface SnapshotShape extends SnapshotSource {
 
 const str = (value: unknown): string | undefined => (typeof value === "string" && value.length > 0 ? value : undefined);
 
+/**
+ * 归一化快捷键图标：omp 在不同终端/平台（Nerd Font / macOS / Linux）下会把同一个快捷键
+ * 渲染成 `󰘴 C`、`⌃C` 或 `Ctrl+C`。doctor 做原文比对前统一转成 ASCII 形式，避免跨环境误报。
+ */
+function normalizeShortcutGlyphs(text: string): string {
+	return text
+		.replace(/\u{f0634}\s*/gu, "Ctrl+")
+		.replace(/\u{f0635}\s*/gu, "Alt+")
+		.replace(/\u{f0636}\s*/gu, "Shift+")
+		.replace(/\u{f0312}/gu, "Tab")
+		.replace(/\u{f0311}/gu, "Enter")
+		.replace(/\u{f12b7}/gu, "Esc")
+		.replace(/⌃\s*/g, "Ctrl+")
+		.replace(/⌥\s*/g, "Alt+")
+		.replace(/⇧\s*/g, "Shift+")
+		.replace(/⌘\s*/g, "Cmd+");
+}
+
 /** 从快照 JSON（或本次运行抓到的上游原始数据）统计条数与键集合。 */
 function countsOf(parsed: SnapshotShape): SnapshotCounts {
 	const settingIds = new Set<string>();
@@ -1244,7 +1380,11 @@ function runDoctor(catalog: Catalog, diagnostics: Diagnostics, upstream: Upstrea
 					: issue.area === "options"
 						? counts?.optionDescriptions.get(issue.key) ?? (counts?.optionKeys.has(issue.key) ? issue.key : undefined)
 						: counts?.groupSources.get(issue.key);
-		const expired = issue.kind === "stale" && current !== undefined && current !== issue.source;
+		const expired =
+			issue.kind === "stale" &&
+			current !== undefined &&
+			issue.source !== undefined &&
+			normalizeShortcutGlyphs(current) !== normalizeShortcutGlyphs(issue.source);
 		return { ...issue, expired, resolved: !present(issue) };
 	});
 	for (const issue of issues) {
@@ -1277,7 +1417,14 @@ function runDoctor(catalog: Catalog, diagnostics: Diagnostics, upstream: Upstrea
 				const base = (area === "commands" ? baseline.commandSources : area === "settings" ? baseline.settingSources : baseline.groupSources).get(key);
 				const id = area === "settings" ? key.slice(0, key.lastIndexOf(".")) : key;
 				const present = area === "commands" ? catalog.commands[key] !== undefined : area === "settings" ? catalog.settings[id] !== undefined : catalog.groups[id] !== undefined;
-				if (fresh !== undefined && base !== undefined && base !== fresh && present) metadata.push({ area, key });
+				if (
+					fresh !== undefined &&
+					base !== undefined &&
+					normalizeShortcutGlyphs(base) !== normalizeShortcutGlyphs(fresh) &&
+					present
+				) {
+					metadata.push({ area, key });
+				}
 			}
 		}
 	}
@@ -3095,6 +3242,51 @@ class SettingsPatch {
 		};
 
 
+		// 分组预检：ui.group 与 TAB_GROUPS 必须成对改写，任一槽位不可写就跳过分组汉化，
+		// 避免 getSettingsForTab 用 order.indexOf(group) 排序时失配。
+		const groupsObj = __patches_settings_defs.TAB_GROUPS;
+		let groupsWritable = !!groupsObj && typeof groupsObj === "object";
+		if (!groupsWritable) {
+			diagnostics.error({
+				area: "settings",
+				symbol: "config/settings-__patches_settings_defs",
+				field: "TAB_GROUPS",
+				reason: "读不到 TAB_GROUPS，分组标题与排序不会汉化（跳过 ui.group 以保排序一致）",
+			});
+		} else {
+			for (const [tab, list] of Object.entries(groupsObj)) {
+				if (!Array.isArray(list)) continue;
+				for (let i = 0; i < list.length; i++) {
+					if (typeof list[i] !== "string") continue;
+					if (!canPatchProperty(list, String(i))) {
+						groupsWritable = false;
+						diagnostics.warning({
+							area: "settings",
+							symbol: "config/settings-__patches_settings_defs",
+							key: `TAB_GROUPS.${tab}[${i}]`,
+							field: "TAB_GROUPS",
+							reason: "TAB_GROUPS 槽位不可写，已跳过分组汉化以保持排序一致",
+						});
+						break;
+					}
+				}
+				if (!groupsWritable) break;
+			}
+		}
+
+		const groupRestores: PropertySnapshot[] = [];
+		const setGroup = (target: object, key: string, get: () => unknown, field: string, ownerKey: string): boolean => {
+			const outcome = patchProperty(target, key, get);
+			if (outcome.ok) {
+				groupRestores.push(outcome.snapshot);
+				return true;
+			}
+			stats.failed.push({ key: ownerKey, field, reason: outcome.reason });
+			diagnostics.error({ area: "settings", symbol: "setting.ui", key: ownerKey, field, reason: outcome.reason });
+			return false;
+		};
+		let groupFailed = false;
+
 		for (const setting of __patches_settings_registry.all?.() ?? []) {
 			const ui = setting.ui;
 			if (!ui || typeof ui !== "object") continue;
@@ -3117,41 +3309,38 @@ class SettingsPatch {
 				set(ui, "warning", () => translator.text(sources.get(key)!), "ui.warning", key);
 			}
 
-			if (typeof ui.group === "string" && ui.group.length > 0) {
-				if (hook(ui, "group", `group:${id}`, ui.group, (key, en) => translator.group(key, en) ?? en, "ui.group")) stats.groups++;
+			if (groupsWritable && !groupFailed && typeof ui.group === "string" && ui.group.length > 0) {
+				const groupKey = `group:${id}`;
+				if (!sources.has(groupKey)) sources.set(groupKey, ui.group);
+				if (setGroup(ui, "group", () => translator.group(groupKey, sources.get(groupKey)!) ?? sources.get(groupKey)!, "ui.group", groupKey)) {
+					stats.groups++;
+				} else {
+					groupFailed = true;
+				}
 			}
 
-			if (Array.isArray(ui.options)) {
-				ui.options.forEach((option, index) => {
-					if (!option || typeof option !== "object") {
-						stats.skipped++;
-						diagnostics.warning({ area: "settings", key: id, field: `ui.options[${index}]`, reason: "选项不是对象，已跳过" });
-						return;
-					}
-					const item = option as Record<string, unknown>;
-					if (typeof item.label === "string" && item.label.length > 0) {
-						const key = `${id}.options[${index}].label`;
-						if (hook(item, "label", key, item.label, (key, en) => translator.option(key, en) ?? en, `ui.options[${index}].label`)) stats.options++;
-					}
-					if (typeof item.description === "string" && item.description.length > 0) {
-						const key = `${id}.options[${index}].description`;
-						if (hook(item, "description", key, item.description, (_key, en) => translator.text(en), `ui.options[${index}].description`)) stats.options++;
-					}
-				});
+			// 选项副本隔离：omp 内部部分 ui.options 元素可能与斜杠命令参数补全（如 /effort）共享引用。
+			// 不原地改写原始 option 对象，而是克隆一份展示副本数组挂到 ui.options，revert 时一键恢复原数组。
+			if (Array.isArray(ui.options) && ui.options.length > 0) {
+				const outcome = localizeOptionsArray(id, ui.options, translator, sources);
+				stats.options += outcome.hooked;
+				stats.skipped += outcome.skipped;
+				if (outcome.skipped > 0) {
+					diagnostics.warning({ area: "settings", key: id, field: "ui.options", reason: `${outcome.skipped} 个选项不是对象，已跳过` });
+				}
+				for (const failure of outcome.failed) {
+					stats.failed.push(failure);
+					diagnostics.error({ area: "settings", symbol: "setting.ui", key: failure.key, field: failure.field, reason: failure.reason });
+				}
+				if (outcome.hooked > 0) {
+					set(ui, "options", () => outcome.localized, "ui.options", `${id}.options`);
+				}
 			}
 		}
 
-		// 成对改 TAB_GROUPS：与 ui.group 使用同一张分组词表，保证排序索引仍然命中。
-		const groups = __patches_settings_defs.TAB_GROUPS;
-		if (!groups || typeof groups !== "object") {
-			diagnostics.error({
-				area: "settings",
-				symbol: "config/settings-__patches_settings_defs",
-				field: "TAB_GROUPS",
-				reason: "读不到 TAB_GROUPS，分组标题与排序不会汉化（ui.group 已改，排序可能错乱）",
-			});
-		} else {
-			for (const [tab, list] of Object.entries(groups)) {
+		// 成对改 TAB_GROUPS：与 ui.group 使用同一张分组词表；中途若失败则整批回滚分组，保排序不错乱。
+		if (groupsWritable && !groupFailed && groupsObj) {
+			for (const [tab, list] of Object.entries(groupsObj)) {
 				if (!Array.isArray(list)) {
 					diagnostics.warning({ area: "settings", key: tab, field: "TAB_GROUPS", reason: "不是数组，已跳过" });
 					continue;
@@ -3160,9 +3349,30 @@ class SettingsPatch {
 					const en = list[i];
 					if (typeof en !== "string") continue;
 					const key = `TAB_GROUPS:${tab}:${i}`;
-					if (hook(list, String(i), key, en, (key, src) => translator.group(key, src) ?? src, `TAB_GROUPS.${tab}[${i}]`)) stats.groupTitles++;
+					if (!sources.has(key)) sources.set(key, en);
+					if (setGroup(list, String(i), () => translator.group(key, sources.get(key)!) ?? sources.get(key)!, `TAB_GROUPS.${tab}[${i}]`, key)) {
+						stats.groupTitles++;
+					} else {
+						groupFailed = true;
+						break;
+					}
 				}
+				if (groupFailed) break;
 			}
+		}
+
+		if (groupFailed && groupRestores.length > 0) {
+			for (let i = groupRestores.length - 1; i >= 0; i--) restoreProperty(groupRestores[i]);
+			stats.groups = 0;
+			stats.groupTitles = 0;
+			diagnostics.warning({
+				area: "settings",
+				symbol: "TAB_GROUPS",
+				field: "rollback",
+				reason: "分组改写出现失败，已整批回滚 ui.group 与 TAB_GROUPS 以防面板排序错乱",
+			});
+		} else {
+			restores.push(...groupRestores);
 		}
 
 		this.#restores = restores;

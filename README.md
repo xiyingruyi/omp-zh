@@ -142,6 +142,7 @@ omp 19.8.6 由宿主重写扩展**入口模块**里的裸包名（`@oh-my-pi/*`�
 | 命令与子命令 | 259 / 259 |
 | 设置分组 | 64 / 64 |
 | 选项标签 | 573 / 573 |
+| 选项说明 | 598 / 598 |
 | 界面文案 exact | 248 / 248 |
 
 产品专名（如 `Agent`、`Subagent`、`omp`、`MCP`）、字体/格式名、量化档位与采样后缀（如 `Nerd Font`、`q4`、`:nitro`、`Amazon S3`）按汉化边界保留英文，
@@ -157,6 +158,7 @@ omp 19.8.6 由宿主重写扩展**入口模块**里的裸包名（`@oh-my-pi/*`�
 |---|---|
 | `catalog/settings.json` | `{ "<setting.id>": { "label": "…", "description": "…" } }`（字段可缺省） |
 | `catalog/options.json` | `{ "<英文选项标签>": "中文" }` |
+| `catalog/setting-options.json` | `{ "<setting.id>": { "<option.value>": { "label": "…", "description": "…" } } }`（按设置项与选项值精确绑定，优先于全局 `options.json` / `ui.json`） |
 | `catalog/groups.json` | `{ "<英文分组>": "中文" }` |
 | `catalog/commands.json` | `{ "命令名": "中文", "命令名:子命令": "中文" }` |
 | `catalog/ui.json` | `{ "exact": {}, "prefix": [[en,zh]], "regex": [[src,tmpl]], "span": [[en,zh]] }` |

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { PACKAGE_ROOT } from "../src/i18n/catalog";
 import { Diagnostics } from "../src/diagnostics";
-import { flushPendingSnapshot, formatDoctor, loadSnapshot, resetSnapshotCache, runDoctor } from "../src/doctor";
+import { flushPendingSnapshot, formatDoctor, loadSnapshot, normalizeShortcutGlyphs, resetSnapshotCache, runDoctor } from "../src/doctor";
 import type { SnapshotSource, UpstreamLists } from "../src/doctor";
 import { emptyCatalog, type Catalog } from "../src/i18n/engine";
 
@@ -204,5 +204,33 @@ describe("doctor 告警链路", () => {
 		const path = flushPendingSnapshot({ ompVersion: "9.9.9", commands: [] }, undefined, "/tmp");
 		expect(path).toBe("/tmp/omp-zh-pending/snapshot-9.9.9.json");
 		expect(flushPendingSnapshot(null, undefined, "/tmp")).toBeUndefined();
+	});
+
+	test("快捷键图标归一化：不同终端的 Ctrl/Alt/Tab 图标不误报原文变更", () => {
+		expect(normalizeShortcutGlyphs("Keep drafts cleared with \u{f0634} C")).toBe("Keep drafts cleared with Ctrl+C");
+		expect(normalizeShortcutGlyphs("Switch model (same as \u{f0635} P)")).toBe("Switch model (same as Alt+P)");
+		expect(normalizeShortcutGlyphs("\u{f0312} accepts")).toBe("Tab accepts");
+		expect(normalizeShortcutGlyphs("Press ⌃C or ⌥P")).toBe("Press Ctrl+C or Alt+P");
+
+		resetSnapshotCache();
+		const diagnostics = new Diagnostics();
+		const baseSource = exact.source!;
+		// 把快照里某条包含 Nerd Font 快捷键的文案换成 ASCII Ctrl+C，模拟跨终端运行
+		const tweakedSettings = baseSource.settings.map(s =>
+			s.id === "composer.recallClearedDrafts"
+				? { ...s, description: "Keep drafts cleared with Ctrl+C in local ↑/↓ history until exit; disabling affects future clears" }
+				: s,
+		);
+		const tweakedCommands = baseSource.commands.map(c =>
+			c.name === "switch"
+				? { ...c, description: "Switch model for this session (same as Alt+P); accepts fuzzy ids, provider/id, @role, :level, :speed" }
+				: c,
+		);
+		const report = runDoctor(upstreamCatalog(), diagnostics, {
+			...exact,
+			source: { ...baseSource, settings: tweakedSettings, commands: tweakedCommands },
+		});
+		expect(report.metadata).toEqual([]);
+		expect(diagnostics.errors).toBe(0);
 	});
 });

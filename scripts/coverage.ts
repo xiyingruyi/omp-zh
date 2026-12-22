@@ -78,8 +78,9 @@ for (const problem of layoutProblems) console.log(`  ! ${problem}`);
 const snapshot = readJson<Snapshot>(SNAPSHOT, { settings: [], commands: [], tabs: { pages: [], groups: {} }, uiStrings: { exact: {} } });
 const { catalog, files, issues } = loadCatalog();
 // 产品专名、字体/格式名、采样后缀按汉化边界保留英文，不计入缺口。
-const proper = readJson<{ options?: string[]; uiExact?: string[]; groups?: string[] }>(PROPER_NOUNS, {});
+const proper = readJson<{ options?: string[]; optionDescriptions?: string[]; uiExact?: string[]; groups?: string[] }>(PROPER_NOUNS, {});
 const skipOptions = new Set(proper.options ?? []);
+const skipOptionDescriptions = new Set(proper.optionDescriptions ?? []);
 const skipExact = new Set(proper.uiExact ?? []);
 const skipGroups = new Set(proper.groups ?? []);
 // catalog/issues.json 里的 kind:"keep" 声明与专名白名单等价：保留英文原文的条目不算缺口。
@@ -134,9 +135,11 @@ for (const group of groupTargets) {
 rows.push({ area: "分组", total: groupTargets.size, done: groupDone });
 
 const optionTargets = new Set<string>();
+const optionDescTargets: Array<{ id: string; value: string; description: string }> = [];
 for (const setting of snapshot.settings) {
-	for (const option of (setting as { options?: Array<{ label: string | null }> | null }).options ?? []) {
+	for (const option of (setting as { options?: Array<{ value: string; label: string | null; description: string | null }> | null }).options ?? []) {
 		if (option.label) optionTargets.add(option.label);
+		if (option.description) optionDescTargets.push({ id: setting.id, value: String(option.value), description: option.description });
 	}
 }
 // 纯数字、百分比、倍数（如 0.5、20%、1.2×）无需翻译。
@@ -151,6 +154,19 @@ for (const label of optionTargets) {
 	if (zh !== undefined && zh !== label) optionDone++;
 }
 rows.push({ area: "选项", total: optionTargets.size, done: optionDone });
+
+let optionDescDone = 0;
+for (const item of optionDescTargets) {
+	if (!needsTranslation(item.description) || skipOptionDescriptions.has(item.description)) {
+		optionDescDone++;
+		continue;
+	}
+	const scoped = catalog.settingOptions[item.id]?.[item.value]?.description;
+	const exact = catalog.exact[item.description];
+	const zh = scoped ?? exact;
+	if (zh !== undefined && zh !== item.description) optionDescDone++;
+}
+rows.push({ area: "选项说明", total: optionDescTargets.length, done: optionDescDone });
 
 const exactTargets = Object.keys(snapshot.uiStrings.exact);
 let exactDone = 0;

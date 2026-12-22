@@ -24,6 +24,8 @@ export interface Catalog {
 	settings: Record<string, { label?: string; description?: string }>;
 	/** 选项 / 枚举标签：英文 -> 中文。 */
 	options: Record<string, string>;
+	/** 按设置项 id + option.value 绑定的选项译文（优先于全局 options / exact）。 */
+	settingOptions: Record<string, Record<string, { label?: string; description?: string }>>;
 	/** 设置分组标题：英文分组 -> 中文分组。 */
 	groups: Record<string, string>;
 	/** 斜杠命令："name" 或 "name:sub" -> 中文说明。 */
@@ -101,7 +103,18 @@ const ESCAPE = /\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-Z\\-
 const WORD = /[A-Za-z0-9]/;
 
 export function emptyCatalog(): Catalog {
-	return { exact: {}, prefix: [], regex: [], span: [], settings: {}, options: {}, groups: {}, commands: {}, knownIssues: [] };
+	return {
+		exact: {},
+		prefix: [],
+		regex: [],
+		span: [],
+		settings: {},
+		options: {},
+		settingOptions: {},
+		groups: {},
+		commands: {},
+		knownIssues: [],
+	};
 }
 
 export function stripAnsi(text: string): string {
@@ -215,6 +228,18 @@ export class Translator {
 		return this.#catalog.options[key] ?? this.#catalog.options[en];
 	}
 
+	/** 按设置项 id + option.value 取选项标签译文；未命中回落到全局 options 词表。 */
+	optionLabel(settingId: string, value: string, en: string): string | undefined {
+		return this.#catalog.settingOptions[settingId]?.[value]?.label ?? this.#catalog.options[en];
+	}
+
+	/** 按设置项 id + option.value 取选项说明译文；未命中回落到普通文案翻译。 */
+	optionDescription(settingId: string, value: string, en: string): string {
+		const scoped = this.#catalog.settingOptions[settingId]?.[value]?.description;
+		if (scoped !== undefined) return scoped;
+		return this.text(en);
+	}
+
 	/**
 	 * 热更新用的“当前译文”：当前词表命中就用当前译文，否则回落到首次应用时抓到的英文原文。
 	 *
@@ -325,6 +350,7 @@ export class Translator {
 		span: number;
 		settings: number;
 		options: number;
+		settingOptions: number;
 		groups: number;
 		commands: number;
 		total: number;
@@ -332,6 +358,7 @@ export class Translator {
 		const c = this.#catalog;
 		const settings = Object.keys(c.settings).length;
 		const options = Object.keys(c.options).length;
+		const settingOptions = Object.values(c.settingOptions).reduce((sum, map) => sum + Object.keys(map).length, 0);
 		const groups = Object.keys(c.groups).length;
 		const commands = Object.keys(c.commands).length;
 		return {
@@ -341,9 +368,10 @@ export class Translator {
 			span: c.span.length,
 			settings,
 			options,
+			settingOptions,
 			groups,
 			commands,
-			total: Object.keys(c.exact).length + c.prefix.length + c.regex.length + c.span.length + settings + options + groups + commands,
+			total: Object.keys(c.exact).length + c.prefix.length + c.regex.length + c.span.length + settings + options + settingOptions + groups + commands,
 		};
 	}
 }
@@ -396,6 +424,15 @@ function snapshotProperty(target: object, key: string): PropertySnapshot {
 	return { target, key, descriptor: Object.getOwnPropertyDescriptor(target, key) };
 }
 
+/** 预检目标属性是否允许用 getter 改写（不产生任何副作用）。 */
+export function canPatchProperty(target: object, key: string): boolean {
+	if (!target || typeof target !== "object") return false;
+	const descriptor = Object.getOwnPropertyDescriptor(target, key);
+	if (!descriptor) return Object.isExtensible(target);
+	if (!descriptor.configurable) return false;
+	return true;
+}
+
 /**
  * 把一个属性换成给定的值或 getter，返回描述符快照供 `restoreProperty` 逐字还原。
  * 失败时返回具体原因（不可写 / 不可配置 / 对象不可扩展 / defineProperty 抛错），
@@ -437,4 +474,61 @@ export function restoreProperty(snapshot: PropertySnapshot): string | undefined 
 	} catch (error) {
 		return `还原失败：${error instanceof Error ? error.message : String(error)}`;
 	}
+}
+
+export interface LocalizeOptionsOutcome {
+	localized: unknown[];
+	hooked: number;
+	skipped: number;
+	failed: Array<{ key: string; field: string; reason: string }>;
+}
+
+/**
+ * 选项副本隔离：不原地改写原始 `ui.options` 里的任何对象（防止污染宿主与命令参数补全共享的元数据），
+ * 而是返回克隆后的新数组，只在副本的 `label` / `description` 上装查词表的 getter。
+ */
+export function localizeOptionsArray(
+	settingId: string,
+	options: readonly unknown[],
+	translator: Translator,
+	sources: Map<string, string>,
+): LocalizeOptionsOutcome {
+	let hooked = 0;
+	let skipped = 0;
+	const failed: Array<{ key: string; field: string; reason: string }> = [];
+
+	const localized = options.map((option, index) => {
+		if (!option || typeof option !== "object") {
+			skipped++;
+			return option;
+		}
+		const item = option as Record<string, unknown>;
+		const optValue = item.value !== undefined ? String(item.value) : String(index);
+		const hasLabel = typeof item.label === "string" && item.label.length > 0;
+		const hasDesc = typeof item.description === "string" && item.description.length > 0;
+		if (!hasLabel && !hasDesc) return option;
+
+		const descriptors = Object.getOwnPropertyDescriptors(option);
+		if (hasLabel && descriptors.label) descriptors.label = { ...descriptors.label, configurable: true };
+		if (hasDesc && descriptors.description) descriptors.description = { ...descriptors.description, configurable: true };
+		const copy = Object.create(Object.getPrototypeOf(option), descriptors) as Record<string, unknown>;
+
+		if (hasLabel) {
+			const key = `${settingId}.options[${index}].label`;
+			if (!sources.has(key)) sources.set(key, item.label as string);
+			const outcome = patchProperty(copy, "label", () => translator.optionLabel(settingId, optValue, sources.get(key)!) ?? sources.get(key)!);
+			if (outcome.ok) hooked++;
+			else failed.push({ key, field: `ui.options[${index}].label`, reason: outcome.reason });
+		}
+		if (hasDesc) {
+			const key = `${settingId}.options[${index}].description`;
+			if (!sources.has(key)) sources.set(key, item.description as string);
+			const outcome = patchProperty(copy, "description", () => translator.optionDescription(settingId, optValue, sources.get(key)!));
+			if (outcome.ok) hooked++;
+			else failed.push({ key, field: `ui.options[${index}].description`, reason: outcome.reason });
+		}
+		return copy;
+	});
+
+	return { localized, hooked, skipped, failed };
 }

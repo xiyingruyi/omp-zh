@@ -115,6 +115,7 @@ type Json = Record<string, unknown>;
 const SECTIONS: Record<string, true> = {
 	settings: true,
 	options: true,
+	settingOptions: true,
 	groups: true,
 	commands: true,
 	exact: true,
@@ -124,9 +125,10 @@ const SECTIONS: Record<string, true> = {
 };
 
 /** 直挂写法下，文件名决定条目归入哪一类。 */
-const BY_FILE: Record<string, "settings" | "options" | "groups" | "commands"> = {
+const BY_FILE: Record<string, "settings" | "options" | "settingOptions" | "groups" | "commands"> = {
 	settings: "settings",
 	options: "options",
+	"setting-options": "settingOptions",
 	groups: "groups",
 	commands: "commands",
 };
@@ -194,6 +196,25 @@ function addSetting(catalog: Catalog, id: string, entry: unknown, file: string, 
 	catalog.settings[id] = target;
 }
 
+function addSettingOptions(catalog: Catalog, id: string, entry: unknown, file: string, report: (issue: CatalogIssue) => void): void {
+	if (!isPlainObject(entry)) {
+		report({ file, reason: `设置项选项 ${id} 的值必须是对象，实际是 ${Array.isArray(entry) ? "数组" : typeof entry}` });
+		return;
+	}
+	const bucket = catalog.settingOptions[id] ?? {};
+	for (const [value, raw] of Object.entries(entry)) {
+		if (!isPlainObject(raw)) {
+			report({ file, reason: `设置项选项 ${id}[${value}] 必须是对象，实际是 ${Array.isArray(raw) ? "数组" : typeof raw}` });
+			continue;
+		}
+		const target = bucket[value] ?? {};
+		if (typeof raw.label === "string" && raw.label.length > 0) target.label = raw.label;
+		if (typeof raw.description === "string" && raw.description.length > 0) target.description = raw.description;
+		if (target.label !== undefined || target.description !== undefined) bucket[value] = target;
+	}
+	if (Object.keys(bucket).length > 0) catalog.settingOptions[id] = bucket;
+}
+
 function addStrings(
 	catalog: Catalog,
 	section: "exact" | "options" | "groups" | "commands",
@@ -222,6 +243,8 @@ function absorb(catalog: Catalog, file: string, data: Json, shard: string, repor
 			if (!isPlainObject(value)) continue;
 			if (key === "settings") {
 				for (const [id, entry] of Object.entries(value)) addSetting(catalog, id, entry, file, report);
+			} else if (key === "settingOptions") {
+				for (const [id, entry] of Object.entries(value)) addSettingOptions(catalog, id, entry, file, report);
 			} else if (key === "exact" || key === "options" || key === "groups" || key === "commands") {
 				addStrings(catalog, key, value, file, report);
 			}
@@ -230,6 +253,7 @@ function absorb(catalog: Catalog, file: string, data: Json, shard: string, repor
 		// 直挂写法：按分片类型解释。
 		if (!direct) continue;
 		if (direct === "settings") addSetting(catalog, key, value, file, report);
+		else if (direct === "settingOptions") addSettingOptions(catalog, key, value, file, report);
 		else if (typeof value === "string" && value.length > 0) catalog[direct][key] = value;
 	}
 }

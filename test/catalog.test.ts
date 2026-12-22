@@ -17,15 +17,20 @@ describe("loadCatalog", () => {
 		writeFileSync(join(dir, "groups.json"), JSON.stringify({ Theme: "主题" }));
 		writeFileSync(join(dir, "commands.json"), JSON.stringify({ model: "切换模型", "model:list": "列出" }));
 		writeFileSync(
+			join(dir, "setting-options.json"),
+			JSON.stringify({ modelRoleStorage: { session: { label: "仅限本会话", description: "只在当前会话保留" } } }),
+		);
+		writeFileSync(
 			join(dir, "ui.json"),
 			JSON.stringify({ exact: { Hello: "你好" }, prefix: [["Done", "完成"]], regex: [["^(\\d+)$", "$1 个"]], span: [["Job", "任务"]] }),
 		);
 		writeFileSync(join(dir, "README.txt"), "ignored");
 		const { catalog, files, issues } = loadCatalog(dir);
-		expect(files.length).toBe(5);
+		expect(files.length).toBe(6);
 		expect(catalog.settings.a).toEqual({ label: "甲" });
 		expect(catalog.settings.b).toEqual({ description: "乙" });
 		expect(catalog.options.Global).toBe("全局");
+		expect(catalog.settingOptions.modelRoleStorage.session).toEqual({ label: "仅限本会话", description: "只在当前会话保留" });
 		expect(catalog.groups.Theme).toBe("主题");
 		expect(catalog.commands["model:list"]).toBe("列出");
 		expect(catalog.exact.Hello).toBe("你好");

@@ -190,6 +190,10 @@
 		"Umbra",
 		"Shake"
 	],
+	"optionDescriptions": [
+		"api.kimi.com",
+		"api.moonshot.ai"
+	],
 	"uiExact": [
 		"-y @modelcontextprotocol/server-github",
 		"API",

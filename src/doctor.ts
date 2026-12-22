@@ -120,6 +120,24 @@ interface SnapshotShape extends SnapshotSource {
 
 const str = (value: unknown): string | undefined => (typeof value === "string" && value.length > 0 ? value : undefined);
 
+/**
+ * 归一化快捷键图标：omp 在不同终端/平台（Nerd Font / macOS / Linux）下会把同一个快捷键
+ * 渲染成 `󰘴 C`、`⌃C` 或 `Ctrl+C`。doctor 做原文比对前统一转成 ASCII 形式，避免跨环境误报。
+ */
+export function normalizeShortcutGlyphs(text: string): string {
+	return text
+		.replace(/\u{f0634}\s*/gu, "Ctrl+")
+		.replace(/\u{f0635}\s*/gu, "Alt+")
+		.replace(/\u{f0636}\s*/gu, "Shift+")
+		.replace(/\u{f0312}/gu, "Tab")
+		.replace(/\u{f0311}/gu, "Enter")
+		.replace(/\u{f12b7}/gu, "Esc")
+		.replace(/⌃\s*/g, "Ctrl+")
+		.replace(/⌥\s*/g, "Alt+")
+		.replace(/⇧\s*/g, "Shift+")
+		.replace(/⌘\s*/g, "Cmd+");
+}
+
 /** 从快照 JSON（或本次运行抓到的上游原始数据）统计条数与键集合。 */
 function countsOf(parsed: SnapshotShape): SnapshotCounts {
 	const settingIds = new Set<string>();
@@ -397,7 +415,11 @@ export function runDoctor(catalog: Catalog, diagnostics: Diagnostics, upstream: 
 					: issue.area === "options"
 						? counts?.optionDescriptions.get(issue.key) ?? (counts?.optionKeys.has(issue.key) ? issue.key : undefined)
 						: counts?.groupSources.get(issue.key);
-		const expired = issue.kind === "stale" && current !== undefined && current !== issue.source;
+		const expired =
+			issue.kind === "stale" &&
+			current !== undefined &&
+			issue.source !== undefined &&
+			normalizeShortcutGlyphs(current) !== normalizeShortcutGlyphs(issue.source);
 		return { ...issue, expired, resolved: !present(issue) };
 	});
 	for (const issue of issues) {
@@ -430,7 +452,14 @@ export function runDoctor(catalog: Catalog, diagnostics: Diagnostics, upstream: 
 				const base = (area === "commands" ? baseline.commandSources : area === "settings" ? baseline.settingSources : baseline.groupSources).get(key);
 				const id = area === "settings" ? key.slice(0, key.lastIndexOf(".")) : key;
 				const present = area === "commands" ? catalog.commands[key] !== undefined : area === "settings" ? catalog.settings[id] !== undefined : catalog.groups[id] !== undefined;
-				if (fresh !== undefined && base !== undefined && base !== fresh && present) metadata.push({ area, key });
+				if (
+					fresh !== undefined &&
+					base !== undefined &&
+					normalizeShortcutGlyphs(base) !== normalizeShortcutGlyphs(fresh) &&
+					present
+				) {
+					metadata.push({ area, key });
+				}
 			}
 		}
 	}

@@ -16,7 +16,7 @@ import "@oh-my-pi/pi-coding-agent";
 import * as defsMod from "@oh-my-pi/pi-coding-agent/config/settings-defs";
 import * as registryMod from "@oh-my-pi/pi-coding-agent/config/registry";
 import type { Diagnostics } from "../diagnostics";
-import { patchProperty, type PropertySnapshot, restoreProperty, type Translator } from "../i18n/engine";
+import { canPatchProperty, localizeOptionsArray, patchProperty, type PropertySnapshot, restoreProperty, type Translator } from "../i18n/engine";
 
 interface UiMeta {
 	label?: unknown;
@@ -228,6 +228,51 @@ export class SettingsPatch {
 		};
 
 
+		// 分组预检：ui.group 与 TAB_GROUPS 必须成对改写，任一槽位不可写就跳过分组汉化，
+		// 避免 getSettingsForTab 用 order.indexOf(group) 排序时失配。
+		const groupsObj = defs.TAB_GROUPS;
+		let groupsWritable = !!groupsObj && typeof groupsObj === "object";
+		if (!groupsWritable) {
+			diagnostics.error({
+				area: "settings",
+				symbol: "config/settings-defs",
+				field: "TAB_GROUPS",
+				reason: "读不到 TAB_GROUPS，分组标题与排序不会汉化（跳过 ui.group 以保排序一致）",
+			});
+		} else {
+			for (const [tab, list] of Object.entries(groupsObj)) {
+				if (!Array.isArray(list)) continue;
+				for (let i = 0; i < list.length; i++) {
+					if (typeof list[i] !== "string") continue;
+					if (!canPatchProperty(list, String(i))) {
+						groupsWritable = false;
+						diagnostics.warning({
+							area: "settings",
+							symbol: "config/settings-defs",
+							key: `TAB_GROUPS.${tab}[${i}]`,
+							field: "TAB_GROUPS",
+							reason: "TAB_GROUPS 槽位不可写，已跳过分组汉化以保持排序一致",
+						});
+						break;
+					}
+				}
+				if (!groupsWritable) break;
+			}
+		}
+
+		const groupRestores: PropertySnapshot[] = [];
+		const setGroup = (target: object, key: string, get: () => unknown, field: string, ownerKey: string): boolean => {
+			const outcome = patchProperty(target, key, get);
+			if (outcome.ok) {
+				groupRestores.push(outcome.snapshot);
+				return true;
+			}
+			stats.failed.push({ key: ownerKey, field, reason: outcome.reason });
+			diagnostics.error({ area: "settings", symbol: "setting.ui", key: ownerKey, field, reason: outcome.reason });
+			return false;
+		};
+		let groupFailed = false;
+
 		for (const setting of registry.all?.() ?? []) {
 			const ui = setting.ui;
 			if (!ui || typeof ui !== "object") continue;
@@ -250,41 +295,38 @@ export class SettingsPatch {
 				set(ui, "warning", () => translator.text(sources.get(key)!), "ui.warning", key);
 			}
 
-			if (typeof ui.group === "string" && ui.group.length > 0) {
-				if (hook(ui, "group", `group:${id}`, ui.group, (key, en) => translator.group(key, en) ?? en, "ui.group")) stats.groups++;
+			if (groupsWritable && !groupFailed && typeof ui.group === "string" && ui.group.length > 0) {
+				const groupKey = `group:${id}`;
+				if (!sources.has(groupKey)) sources.set(groupKey, ui.group);
+				if (setGroup(ui, "group", () => translator.group(groupKey, sources.get(groupKey)!) ?? sources.get(groupKey)!, "ui.group", groupKey)) {
+					stats.groups++;
+				} else {
+					groupFailed = true;
+				}
 			}
 
-			if (Array.isArray(ui.options)) {
-				ui.options.forEach((option, index) => {
-					if (!option || typeof option !== "object") {
-						stats.skipped++;
-						diagnostics.warning({ area: "settings", key: id, field: `ui.options[${index}]`, reason: "选项不是对象，已跳过" });
-						return;
-					}
-					const item = option as Record<string, unknown>;
-					if (typeof item.label === "string" && item.label.length > 0) {
-						const key = `${id}.options[${index}].label`;
-						if (hook(item, "label", key, item.label, (key, en) => translator.option(key, en) ?? en, `ui.options[${index}].label`)) stats.options++;
-					}
-					if (typeof item.description === "string" && item.description.length > 0) {
-						const key = `${id}.options[${index}].description`;
-						if (hook(item, "description", key, item.description, (_key, en) => translator.text(en), `ui.options[${index}].description`)) stats.options++;
-					}
-				});
+			// 选项副本隔离：omp 内部部分 ui.options 元素可能与斜杠命令参数补全（如 /effort）共享引用。
+			// 不原地改写原始 option 对象，而是克隆一份展示副本数组挂到 ui.options，revert 时一键恢复原数组。
+			if (Array.isArray(ui.options) && ui.options.length > 0) {
+				const outcome = localizeOptionsArray(id, ui.options, translator, sources);
+				stats.options += outcome.hooked;
+				stats.skipped += outcome.skipped;
+				if (outcome.skipped > 0) {
+					diagnostics.warning({ area: "settings", key: id, field: "ui.options", reason: `${outcome.skipped} 个选项不是对象，已跳过` });
+				}
+				for (const failure of outcome.failed) {
+					stats.failed.push(failure);
+					diagnostics.error({ area: "settings", symbol: "setting.ui", key: failure.key, field: failure.field, reason: failure.reason });
+				}
+				if (outcome.hooked > 0) {
+					set(ui, "options", () => outcome.localized, "ui.options", `${id}.options`);
+				}
 			}
 		}
 
-		// 成对改 TAB_GROUPS：与 ui.group 使用同一张分组词表，保证排序索引仍然命中。
-		const groups = defs.TAB_GROUPS;
-		if (!groups || typeof groups !== "object") {
-			diagnostics.error({
-				area: "settings",
-				symbol: "config/settings-defs",
-				field: "TAB_GROUPS",
-				reason: "读不到 TAB_GROUPS，分组标题与排序不会汉化（ui.group 已改，排序可能错乱）",
-			});
-		} else {
-			for (const [tab, list] of Object.entries(groups)) {
+		// 成对改 TAB_GROUPS：与 ui.group 使用同一张分组词表；中途若失败则整批回滚分组，保排序不错乱。
+		if (groupsWritable && !groupFailed && groupsObj) {
+			for (const [tab, list] of Object.entries(groupsObj)) {
 				if (!Array.isArray(list)) {
 					diagnostics.warning({ area: "settings", key: tab, field: "TAB_GROUPS", reason: "不是数组，已跳过" });
 					continue;
@@ -293,9 +335,30 @@ export class SettingsPatch {
 					const en = list[i];
 					if (typeof en !== "string") continue;
 					const key = `TAB_GROUPS:${tab}:${i}`;
-					if (hook(list, String(i), key, en, (key, src) => translator.group(key, src) ?? src, `TAB_GROUPS.${tab}[${i}]`)) stats.groupTitles++;
+					if (!sources.has(key)) sources.set(key, en);
+					if (setGroup(list, String(i), () => translator.group(key, sources.get(key)!) ?? sources.get(key)!, `TAB_GROUPS.${tab}[${i}]`, key)) {
+						stats.groupTitles++;
+					} else {
+						groupFailed = true;
+						break;
+					}
 				}
+				if (groupFailed) break;
 			}
+		}
+
+		if (groupFailed && groupRestores.length > 0) {
+			for (let i = groupRestores.length - 1; i >= 0; i--) restoreProperty(groupRestores[i]);
+			stats.groups = 0;
+			stats.groupTitles = 0;
+			diagnostics.warning({
+				area: "settings",
+				symbol: "TAB_GROUPS",
+				field: "rollback",
+				reason: "分组改写出现失败，已整批回滚 ui.group 与 TAB_GROUPS 以防面板排序错乱",
+			});
+		} else {
+			restores.push(...groupRestores);
 		}
 
 		this.#restores = restores;

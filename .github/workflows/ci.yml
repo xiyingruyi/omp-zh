@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build, Coverage & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Build single-file extension
+        run: bun scripts/build.ts
+      - name: Verify dist/omp-zh.extension.ts is up to date
+        run: git diff --exit-code dist/omp-zh.extension.ts
+      - name: Verify catalog coverage (100%)
+        run: bun scripts/coverage.ts
+      - name: Run unit tests
+        run: bun test

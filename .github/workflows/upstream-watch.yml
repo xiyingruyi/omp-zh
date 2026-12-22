@@ -1,0 +1,74 @@
+name: Upstream OMP Watch
+
+on:
+  schedule:
+    # 每天北京时间 09:30 检查一次 can1357/oh-my-pi 最新版本
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-upstream:
+    name: Check can1357/oh-my-pi release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Compare local snapshot version with upstream latest release
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          LOCAL_VER=$(ls scripts/snapshot-*.json | sed -E 's|.*snapshot-([0-9]+\.[0-9]+\.[0-9]+)\.json|\1|' | sort -V | tail -n 1)
+          UPSTREAM_TAG=$(gh api repos/can1357/oh-my-pi/releases/latest --jq .tag_name)
+          UPSTREAM_VER="${UPSTREAM_TAG#v}"
+          echo "local=$LOCAL_VER" >> "$GITHUB_OUTPUT"
+          echo "upstream=$UPSTREAM_VER" >> "$GITHUB_OUTPUT"
+          echo "tag=$UPSTREAM_TAG" >> "$GITHUB_OUTPUT"
+          if [ "$LOCAL_VER" = "$UPSTREAM_VER" ]; then
+            echo "needs_update=false" >> "$GITHUB_OUTPUT"
+            echo "Already aligned with upstream $UPSTREAM_VER"
+          else
+            # 只有 upstream > local 才触发提醒
+            HIGHEST=$(printf "%s\n%s\n" "$LOCAL_VER" "$UPSTREAM_VER" | sort -V | tail -n 1)
+            if [ "$HIGHEST" = "$UPSTREAM_VER" ]; then
+              echo "needs_update=true" >> "$GITHUB_OUTPUT"
+              echo "Upstream $UPSTREAM_VER is newer than local $LOCAL_VER"
+            else
+              echo "needs_update=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Create or update tracking issue
+        if: steps.ver.outputs.needs_update == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOCAL_VER: ${{ steps.ver.outputs.local }}
+          UPSTREAM_VER: ${{ steps.ver.outputs.upstream }}
+          UPSTREAM_TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          set -euo pipefail
+          TITLE="上游更新提醒：omp ${UPSTREAM_VER}（当前快照 ${LOCAL_VER}）"
+          EXISTING=$(gh issue list --state open --search "上游更新提醒：omp ${UPSTREAM_VER} in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            echo "Issue #$EXISTING already exists for $UPSTREAM_VER"
+            exit 0
+          fi
+          BODY=$(cat <<EOF
+          检测到上游 [can1357/oh-my-pi](https://github.com/can1357/oh-my-pi/releases/tag/${UPSTREAM_TAG}) 已发布新版本 **${UPSTREAM_VER}**，当前词表快照为 **${LOCAL_VER}**。
+
+          ### 升级步骤
+          1. 本机升级 \`omp\` 到 \`${UPSTREAM_VER}\` 并运行一次，待校准快照会自动落盘到 \`~/.omp/agent/omp-zh-pending/snapshot-${UPSTREAM_VER}.json\`（或运行 \`bun scripts/extract.ts\` 导出）。
+          2. 合并快照到 \`scripts/snapshot-${UPSTREAM_VER}.json\`，补齐新增/变更词条（\`catalog/settings.json\`、\`catalog/setting-options.json\`、\`catalog/options.json\`、\`catalog/commands.json\`）。
+          3. 运行校验与构建：
+             \`\`\`bash
+             bun scripts/build.ts && bun scripts/coverage.ts && bun test
+             \`\`\`
+          4. 推送后本机执行 \`omp plugin install github:xiyingruyi/omp-zh --force\` 更新。
+          EOF
+          )
+          gh issue create --title "$TITLE" --body "$BODY"
