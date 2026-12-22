@@ -1,5 +1,7 @@
 # omp-zh
 
+> 个人自用项目，由 AI Agent 制作与维护，按个人使用节奏随 `omp` 版本更新，不保证长期维护或及时响应 Issue。
+
 [oh-my-pi](https://github.com/can1357/oh-my-pi)（`omp`）**19.8.9** 的简体中文汉化扩展，Fork 自 [Krimoire/omp-zh](https://github.com/Krimoire/omp-zh)。
 
 纯插件运行，**只翻译界面展示元数据**（设置面板、选项标签与说明、斜杠命令与补全、`/wrapped` 卡片与扩展提示），不改官方二进制，不触碰 system prompt、工具定义、配置键名、选项值或模型输出，零网络请求。
