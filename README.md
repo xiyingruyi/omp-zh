@@ -63,7 +63,28 @@ bun test                  # 运行单元测试
 ```
 
 - 翻译术语规范见 [docs/glossary.md](docs/glossary.md)。
-- 仓库配置了 GitHub Actions 自动同步（每 3 小时巡检 `can1357/oh-my-pi` 新版本，下载官方 Linux 二进制抽取快照，若有新增或变更文案则优先调用自定义 OpenAI 兼容接口（`TRANSLATE_API_BASE` / `TRANSLATE_API_KEY` / `TRANSLATE_MODEL`，如 Groq `qwen/qwen3.8-27b`）或 Google Gemini API（`GEMINI_API_KEY`），均未配置时回退至 Bilibili [Index-Translate-35B-A3B](https://github.com/bilibili/Index-Translate) 免费公共 API，按术语表与旧译文增量翻译；100% 覆盖率与单元测试全过则直接推送 `main`，否则自动开 PR 供复核）。也可手动运行 `bun scripts/sync-upstream.ts`。
+
+## 上游自动同步
+
+仓库配置了 GitHub Actions（`.github/workflows/upstream-watch.yml`），每 3 小时巡检 `can1357/oh-my-pi` 新版本：
+
+1. 下载官方 Linux 二进制抽取新版本快照，与基线做**增量 diff**（仅翻译新增或原文变更的条目，变更项自动附带旧英文与旧译文作为增量修订参考）；
+2. 构建单文件产物并校验 100% 词表覆盖率与全部单元测试；全绿直接推送 `main`，若有缺口或校验失败则推至临时分支并开 Issue / PR 供人工复核。
+
+翻译后端按以下优先级自动选择（在仓库 `Settings → Secrets and variables → Actions` 配置）：
+
+| 优先级 | 后端 | 所需配置 | 说明 |
+|---|---|---|---|
+| 1 | 自定义 OpenAI 兼容接口（当前使用 Groq `qwen/qwen3.8-27b`） | Secret `TRANSLATE_API_KEY`；Variables `TRANSLATE_API_BASE`、`TRANSLATE_MODEL` | 检测到 `api.groq.com` 时自动启用短键动态分批、限制 `max_tokens` 与 429 退避 |
+| 2 | Google Gemini API | Secret `GEMINI_API_KEY`（可选 Variable `GEMINI_MODEL`） | 走官方 OpenAI 兼容端点，未指定模型时自动选择最新可用 Flash |
+| 3 | Bilibili [Index-Translate-35B-A3B](https://github.com/bilibili/Index-Translate) | 无需配置 | 以上均未配置时的免 Key 回退 |
+
+本地或 Actions 手动调试：
+
+```bash
+bun scripts/sync-upstream.ts --check-api   # 仅测试当前翻译后端连通性与样例质量
+bun scripts/sync-upstream.ts               # 手动同步本地 omp 版本
+```
 
 ## License
 
