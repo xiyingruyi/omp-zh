@@ -9,6 +9,7 @@ import {
 	GEMINI_OPENAI_BASE,
 	parseGlossaryMarkdown,
 	parseJsonTranslationResponse,
+	parseRetryDelayMs,
 	rankGeminiFlashModels,
 	resolveTranslationBackend,
 	selectGlossaryForBatch,
@@ -147,6 +148,21 @@ describe("sync-upstream 工具函数", () => {
 		});
 		expect(compat.provider).toBe("openai-compat");
 		expect(compat.model).toBe("openrouter/free");
+		expect(compat.batchSize).toBe(20);
+		expect(compat.maxTokens).toBe(8192);
+
+		const groq = resolveTranslationBackend({
+			TRANSLATE_API_BASE: "https://api.groq.com/openai/v1",
+			TRANSLATE_API_KEY: "gsk-key",
+			TRANSLATE_MODEL: "qwen/qwen3.8-27b",
+		});
+		expect(groq.provider).toBe("openai-compat");
+		expect(groq.batchSize).toBe(4);
+		expect(groq.maxTokens).toBe(900);
+
+		expect(parseRetryDelayMs("12", "", 3000)).toBe(12_500);
+		expect(parseRetryDelayMs(null, "Please try again in 4.2s.", 3000)).toBe(4700);
+		expect(parseRetryDelayMs(null, "no hint", 3000)).toBe(3000);
 
 		const ranked = rankGeminiFlashModels([
 			"models/gemini-2.0-flash",

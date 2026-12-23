@@ -34,6 +34,10 @@ export interface TranslationBackendConfig {
 	apiBase: string;
 	apiKey?: string;
 	model: string;
+	/** 每批翻译条数（Groq 免费层受 OTPM 1000 限制自动降为小批）。 */
+	batchSize: number;
+	/** 单次请求 max_tokens 上限（Groq 按 max_tokens 预扣 OTPM，需严格控制）。 */
+	maxTokens: number;
 	/** 未显式指定模型时，按优先级尝试的候选模型列表（主要供 Gemini 自动降级）。 */
 	candidateModels?: string[];
 	explicitModel: boolean;
@@ -222,17 +226,40 @@ export function rankGeminiFlashModels(modelIds: string[]): string[] {
 	});
 }
 
+/** 解析 429 响应头 `Retry-After` 或错误信息中的等待秒数（上限 65s）。 */
+export function parseRetryDelayMs(retryAfterHeader: string | null, errBody: string, fallbackMs: number): number {
+	if (retryAfterHeader) {
+		const sec = Number(retryAfterHeader.trim());
+		if (Number.isFinite(sec) && sec > 0) return Math.min(65_000, Math.ceil(sec * 1000) + 500);
+	}
+	const match = /try again in\s+(\d+(?:\.\d+)?)\s*(ms|s)\b/i.exec(errBody);
+	if (match) {
+		const num = Number(match[1]);
+		const unit = match[2].toLowerCase();
+		if (Number.isFinite(num) && num > 0) {
+			const ms = unit === "ms" ? num : num * 1000;
+			return Math.min(65_000, Math.ceil(ms) + 500);
+		}
+	}
+	return fallbackMs;
+}
+
 /** 按环境变量解析翻译后端配置（自定义 OpenAI 兼容 > Gemini > Index-Translate 免费回退）。 */
 export function resolveTranslationBackend(env: Record<string, string | undefined> = process.env): TranslationBackendConfig {
+	const envBatch = Number(env.TRANSLATE_BATCH_SIZE ?? env.INDEX_TRANSLATE_BATCH_SIZE ?? "");
+	const envMaxTokens = Number(env.TRANSLATE_MAX_TOKENS ?? "");
 	const customBase = env.TRANSLATE_API_BASE?.trim();
 	const customKey = env.TRANSLATE_API_KEY?.trim();
 	const customModel = env.TRANSLATE_MODEL?.trim();
 	if (customBase) {
+		const isGroq = /(^|\/\/|\.)api\.groq\.com(\/|$)/i.test(customBase);
 		return {
 			provider: "openai-compat",
 			apiBase: customBase,
 			apiKey: customKey || undefined,
 			model: customModel || "gpt-4o-mini",
+			batchSize: Number.isFinite(envBatch) && envBatch >= 1 ? Math.floor(envBatch) : isGroq ? 4 : DEFAULT_BATCH_SIZE,
+			maxTokens: Number.isFinite(envMaxTokens) && envMaxTokens >= 256 ? Math.floor(envMaxTokens) : isGroq ? 900 : 8192,
 			explicitModel: Boolean(customModel),
 		};
 	}
@@ -246,6 +273,8 @@ export function resolveTranslationBackend(env: Record<string, string | undefined
 			apiBase: geminiBase,
 			apiKey: geminiKey,
 			model: geminiModel || GEMINI_FALLBACK_MODELS[0],
+			batchSize: Number.isFinite(envBatch) && envBatch >= 1 ? Math.floor(envBatch) : DEFAULT_BATCH_SIZE,
+			maxTokens: Number.isFinite(envMaxTokens) && envMaxTokens >= 256 ? Math.floor(envMaxTokens) : 8192,
 			candidateModels: geminiModel ? [geminiModel] : [...GEMINI_FALLBACK_MODELS],
 			explicitModel: Boolean(geminiModel),
 		};
@@ -255,6 +284,8 @@ export function resolveTranslationBackend(env: Record<string, string | undefined
 		provider: "index-translate",
 		apiBase: env.INDEX_TRANSLATE_API_BASE?.trim() || DEFAULT_API_BASE,
 		model: env.INDEX_TRANSLATE_MODEL?.trim() || DEFAULT_MODEL,
+		batchSize: Number.isFinite(envBatch) && envBatch >= 1 ? Math.floor(envBatch) : DEFAULT_BATCH_SIZE,
+		maxTokens: Number.isFinite(envMaxTokens) && envMaxTokens >= 256 ? Math.floor(envMaxTokens) : 4096,
 		explicitModel: true,
 	};
 }
@@ -354,18 +385,19 @@ class HttpApiError extends Error {
 	constructor(
 		public readonly status: number,
 		message: string,
+		public readonly retryAfterMs?: number,
 	) {
 		super(message);
 	}
 }
 
-/** 调用单次 OpenAI 兼容 Chat Completions 接口（带指数退避重试）。 */
+/** 调用单次 OpenAI 兼容 Chat Completions 接口（带指数退避与 429 Retry-After 重试）。 */
 async function callChatCompletionOnce(
 	prompt: string,
-	options: { provider: TranslationProvider; apiBase: string; apiKey?: string; model: string; maxRetries?: number },
+	options: { provider: TranslationProvider; apiBase: string; apiKey?: string; model: string; maxTokens: number; maxRetries?: number },
 ): Promise<string> {
 	const url = `${options.apiBase.replace(/\/+$/, "")}/chat/completions`;
-	const maxRetries = options.maxRetries ?? 3;
+	const maxRetries = options.maxRetries ?? 4;
 	const headers: Record<string, string> = {
 		"Content-Type": "application/json",
 		"User-Agent": "omp-zh-sync/1.0",
@@ -376,7 +408,7 @@ async function callChatCompletionOnce(
 		model: options.model,
 		messages: [{ role: "user", content: prompt }],
 		temperature: 0,
-		max_tokens: options.provider === "index-translate" ? 4096 : 8192,
+		max_tokens: options.maxTokens,
 		stream: false,
 	};
 	if (options.provider === "index-translate") {
@@ -396,12 +428,9 @@ async function callChatCompletionOnce(
 			});
 			if (!res.ok) {
 				const errBody = await res.text().catch(() => "");
-				const err = new HttpApiError(res.status, `HTTP ${res.status}: ${errBody.slice(0, 300)}`);
-				// 400 / 401 / 403 / 404 不必在同模型上重试
-				if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 404) {
-					throw err;
-				}
-				throw err;
+				const fallbackWait = res.status === 429 ? 3000 * Math.pow(2, attempt - 1) : 1500 * Math.pow(2, attempt - 1);
+				const retryAfterMs = res.status === 429 ? parseRetryDelayMs(res.headers.get("retry-after"), errBody, fallbackWait) : undefined;
+				throw new HttpApiError(res.status, `HTTP ${res.status}: ${errBody.slice(0, 300)}`, retryAfterMs);
 			}
 			const json = (await res.json()) as {
 				choices?: Array<{ message?: { content?: string | null } }>;
@@ -415,7 +444,10 @@ async function callChatCompletionOnce(
 			lastError = error;
 			const nonRetryable = error instanceof HttpApiError && [400, 401, 403, 404].includes(error.status);
 			if (nonRetryable || attempt >= maxRetries) break;
-			const waitMs = 1500 * Math.pow(2, attempt - 1);
+			const waitMs =
+				error instanceof HttpApiError && error.retryAfterMs !== undefined
+					? error.retryAfterMs
+					: 1500 * Math.pow(2, attempt - 1);
 			console.warn(`${options.provider}/${options.model} 请求失败（第 ${attempt}/${maxRetries} 次），${waitMs}ms 后重试：${error instanceof Error ? error.message : String(error)}`);
 			await Bun.sleep(waitMs);
 		}
@@ -435,6 +467,7 @@ async function callTranslationApi(prompt: string, config: TranslationBackendConf
 				apiBase: config.apiBase,
 				apiKey: config.apiKey,
 				model,
+				maxTokens: config.maxTokens,
 			});
 			// 记录最终实际跑通的模型，后续批次直接使用
 			config.model = model;
@@ -894,7 +927,9 @@ async function runApiSmokeCheck(): Promise<void> {
 	const glossaryPath = join(PACKAGE_ROOT, "docs/glossary.md");
 	const glossary = existsSync(glossaryPath) ? parseGlossaryMarkdown(readFileSync(glossaryPath, "utf8")) : [];
 	const config = await discoverGeminiModels(resolveTranslationBackend());
-	console.log(`API 连通性检测：provider=${config.provider}, model=${config.model}, base=${config.apiBase}`);
+	console.log(
+		`API 连通性检测：provider=${config.provider}, model=${config.model}, base=${config.apiBase}, batchSize=${config.batchSize}, maxTokens=${config.maxTokens}`,
+	);
 	if (config.candidateModels && config.candidateModels.length > 1) {
 		console.log(`候选模型顺序：${config.candidateModels.slice(0, 6).join(", ")}`);
 	}
@@ -996,10 +1031,10 @@ async function main() {
 		backend = await discoverGeminiModels(backend);
 		const glossaryPath = join(PACKAGE_ROOT, "docs/glossary.md");
 		const glossary = existsSync(glossaryPath) ? parseGlossaryMarkdown(readFileSync(glossaryPath, "utf8")) : [];
-		console.log(`调用 ${backend.provider}/${backend.model}（${backend.apiBase}），已加载术语 ${glossary.length} 条，每批 ${DEFAULT_BATCH_SIZE} 条…`);
-		for (let i = 0; i < pending.length; i += DEFAULT_BATCH_SIZE) {
-			const slice = pending.slice(i, i + DEFAULT_BATCH_SIZE);
-			console.log(`  翻译批次 ${Math.floor(i / DEFAULT_BATCH_SIZE) + 1}/${Math.ceil(pending.length / DEFAULT_BATCH_SIZE)}（${slice.length} 条）`);
+		console.log(`调用 ${backend.provider}/${backend.model}（${backend.apiBase}），已加载术语 ${glossary.length} 条，每批 ${backend.batchSize} 条，max_tokens=${backend.maxTokens}…`);
+		for (let i = 0; i < pending.length; i += backend.batchSize) {
+			const slice = pending.slice(i, i + backend.batchSize);
+			console.log(`  翻译批次 ${Math.floor(i / backend.batchSize) + 1}/${Math.ceil(pending.length / backend.batchSize)}（${slice.length} 条）`);
 			await translateBatchWithFallback(slice, glossary, backend, translated, failed);
 		}
 		console.log(`翻译完成（实际模型：${backend.model}）：成功 ${translated.size} 条，失败 ${failed.length} 条`);
