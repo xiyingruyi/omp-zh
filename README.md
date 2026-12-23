@@ -48,16 +48,9 @@ omp plugin uninstall omp-zh
 
 不译命令名、配置键、枚举值与专名（`scripts/proper-nouns.json`）；宿主未导出的设置页顶栏标签页与内部 dialog 暂不支持。
 
-## 开发与自动同步
+## 自动同步
 
-```bash
-bun scripts/build.ts       # 构建 dist/omp-zh.extension.ts
-bun scripts/coverage.ts    # 校验 100% 覆盖率
-bun test                   # 运行单元测试
-```
-
-- 术语规范见 [docs/glossary.md](docs/glossary.md)。
-- GitHub Actions 每 3 小时巡检上游新版本并增量翻译（后端优先级：`TRANSLATE_*` 如 Groq `qwen/qwen3.8-27b` → `GEMINI_API_KEY` → 免费 `Index-Translate`），校验全绿自动推 `main`，否则推临时分支待复核。
+GitHub Actions 每 3 小时巡检上游新版本，由 Groq `qwen/qwen3.8-27b` 自动增量翻译并校验发布。
 
 ## License
 
