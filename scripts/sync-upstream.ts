@@ -357,9 +357,10 @@ export function buildTranslationPrompt(
 		constraints.push(`【硬性要求】专名/术语对照: ${glossaryTerms.join("、")}`);
 	}
 	constraints.push("【硬性要求】严格保留合法 JSON 语法格式，仅翻译 value 文本，key 必须完全原样保留");
-	constraints.push("【硬性要求】斜杠命令名（如 /compact、/text-tools）、配置键（如 bash.enabled）、路径、URL、反引号内代码、模型 ID、环境变量与占位符一律原样保留英文");
+	constraints.push("【硬性要求】所有条目都必须产出中文译文，禁止偷懒照抄英文原文（即使是 Auto Resume、Motion、Branch Summaries、Tool Calling Mode 等短标题也须译为中文）；若原文几乎全为专名/API 常量且含英文括号说明（如 `Windows FSCTL_... (ReFS / Dev Drive)`），保持专名不变但将外层括号转为中文全角括号“（）”");
+	constraints.push("【硬性要求】严禁翻译以下标识符与占位符，必须原样保留英文：斜杠命令名（如 /compact、/text-tools）、角色与参数标记（@role、@smol、@slow、:level、:speed、provider/id）、配置键（如 bash.enabled）、环境变量（$EDITOR）、路径、URL、反引号内代码、模型 ID 与快捷键（Alt+P、Ctrl+C）");
 	constraints.push("【硬性要求】忠于英文语法结构（尤其注意省略 that 的定语从句，如 `tool calls a model writes as text` 意为“模型以文本写出的工具调用”），不要颠倒主语/宾语，也不要遗漏并列项（如 file、web page、image）");
-	constraints.push("【注意】这是终端 AI 编程工具（omp）的简体中文界面文案，译文简洁专业；原文句末无句号则译文不加句号；中英文间留一个半角空格；引号用中文引号“”；若原文几乎全为专名/API 常量且带英文括号说明（如 `Windows FSCTL_... (ReFS / Dev Drive)`），保持专名不变但将外层括号转为中文全角括号“（）”");
+	constraints.push("【注意】这是终端 AI 编程工具（omp）的简体中文界面文案，译文简洁专业；原文句末无句号则译文不加句号；中英文间留一个半角空格；引号用中文引号“”");
 
 	const reqLines = constraints.map((c, idx) => `${idx + 1}. ${c}`).join("\n");
 	const sourceJson = JSON.stringify(batch, null, 2);

@@ -1,29 +1,29 @@
 {
 	"act.enabled": {
 		"auto": {
-			"description": "首个可用 judge 为原生模型时启用"
+			"description": "当第一个可用的评判角色为原生时启用"
 		},
 		"off": {
-			"description": "禁用 act 辅助工具"
+			"description": "禁用 act 辅助功能"
 		},
 		"on": {
-			"description": "无论 judge 角色解析到哪个模型，始终启用"
+			"description": "始终启用，无论评判角色解析为哪个模型"
 		}
 	},
 	"advisor.continueSeverity": {
 		"blocker": {
-			"description": "仅阻断级笔记会让运行继续。"
+			"description": "仅阻碍项会让运行继续。"
 		},
 		"concern": {
-			"description": "关注与阻断级笔记会让运行继续。默认。"
+			"description": "疑虑与阻碍项会让运行继续。默认。"
 		},
 		"nit": {
-			"description": "每条笔记都会让运行继续。"
+			"description": "每条备注都会让运行继续。"
 		}
 	},
 	"advisor.immuneTurns": {
 		"0": {
-			"description": "无冷却。"
+			"description": "无冷却时间。"
 		},
 		"3": {
 			"description": "默认。"
@@ -31,10 +31,10 @@
 	},
 	"advisor.maxNotesPerUpdate": {
 		"1": {
-			"description": "严格防刷屏。"
+			"description": "防刷屏（严格）。"
 		},
 		"4": {
-			"description": "适合前沿推理模型。默认。"
+			"description": "前沿推理模型。默认。"
 		}
 	},
 	"advisor.reviewInterval": {
@@ -44,75 +44,75 @@
 	},
 	"advisor.reviewMode": {
 		"agent-end": {
-			"description": "仅在最终让出时审查（每次运行一次）。"
+			"description": "仅在最终输出时审查（每次运行一次）。"
 		},
 		"turn": {
-			"description": "审查每次主更新（工具调用回合）。"
+			"description": "审查每一次主要更新（工具调用轮次）。"
 		}
 	},
 	"auth.unpausedProviders": {
 		"yolo-auto": {
-			"description": "Yolo-Auto 已于 2026-12-18 停止服务。"
+			"description": "Yolo-Auto 已于 2026-12-18 停止运行。"
 		}
 	},
 	"browser.relayBrowser": {
 		"auto": {
-			"description": "已安装 Google Chrome 时优先使用它，否则使用找到的第一个浏览器"
+			"description": "已安装 Google Chrome 时使用它，否则使用找到的第一个浏览器"
 		}
 	},
 	"claudeResets.autoRedeem5h": {
 		"no": {
-			"description": "从不为该窗口消费已存重置。"
+			"description": "此窗口内绝不使用已保存的重置。"
 		},
 		"unset": {
-			"description": "消费前询问；绝不在无提示时消费。"
+			"description": "花费前先询问；未经提示词确认绝不花费。"
 		},
 		"yes": {
-			"description": "不经询问直接消费符合条件的已存重置。"
+			"description": "无需询问即可使用符合条件的已保存重置。"
 		}
 	},
 	"claudeResets.autoRedeemFable": {
 		"no": {
-			"description": "从不为该窗口消费已存重置。"
+			"description": "此窗口内绝不使用已保存的重置。"
 		},
 		"unset": {
-			"description": "消费前询问；绝不在无提示时消费。"
+			"description": "使用前先询问；没有提示词绝不使用。"
 		},
 		"yes": {
-			"description": "不经询问直接消费符合条件的已存重置。"
+			"description": "无需询问即可使用符合条件的已保存重置。"
 		}
 	},
 	"claudeResets.autoRedeemWeekly": {
 		"no": {
-			"description": "从不为该窗口消费已存重置。"
+			"description": "此窗口内绝不使用已保存的重置。"
 		},
 		"unset": {
-			"description": "消费前询问；绝不在无提示时消费。"
+			"description": "使用前先询问；没有提示词绝不使用。"
 		},
 		"yes": {
-			"description": "不经询问直接消费符合条件的已存重置。"
+			"description": "无需询问即可使用符合条件的已保存重置。"
 		}
 	},
 	"codexResets.autoRedeem5h": {
 		"no": {
-			"description": "从不为该窗口消费已存重置。"
+			"description": "此窗口内绝不花费已保存的重置次数。"
 		},
 		"unset": {
-			"description": "消费前询问；绝不在无提示时消费。"
+			"description": "花费前先询问；未经提示词确认绝不花费。"
 		},
 		"yes": {
-			"description": "不经询问直接消费符合条件的已存重置。"
+			"description": "无需询问即可花费符合条件的已保存重置次数。"
 		}
 	},
 	"codexResets.autoRedeemWeekly": {
 		"no": {
-			"description": "从不为该窗口消费已存重置。"
+			"description": "此窗口内绝不花费已保存的重置次数。"
 		},
 		"unset": {
-			"description": "消费前询问；绝不在无提示时消费。"
+			"description": "花费前先询问；未经提示词确认绝不花费。"
 		},
 		"yes": {
-			"description": "不经询问直接消费符合条件的已存重置。"
+			"description": "无需询问即可花费符合条件的已保存重置次数。"
 		}
 	},
 	"collab.autoStart": {
@@ -128,85 +128,85 @@
 	},
 	"compaction.handoffTimeoutSeconds": {
 		"0": {
-			"description": "不限时"
+			"description": "无时间限制"
 		}
 	},
 	"compaction.idleMethodOrder": {
 		"handoff": {
-			"description": "生成交接文档，并将其作为压缩摘要继续会话"
+			"description": "生成交接文档，并以其作为压缩摘要继续"
 		},
 		"remote": {
-			"description": "当前路由支持时，使用提供方原生的服务端压缩（OpenAI Responses compact、Anthropic compaction beta，含 Bedrock）"
+			"description": "当当前路由支持时，使用提供方原生的服务器压缩（OpenAI Responses 压缩、Anthropic 压缩测试版，包括在 Bedrock 上）"
 		},
 		"shake": {
-			"description": "在不调用 LLM 的情况下，就地逐步压缩并省略可恢复的大体积内容"
+			"description": "不调用 LLM，就地逐步压缩并省略可恢复的大体积内容"
 		},
 		"smolscan": {
-			"description": "让 @smol 模型扫描轮次索引，原文标记关键轮次并输出有据可依的摘要"
+			"description": "让 @smol 模型扫描轮次索引，逐字标记关键轮次，并给出有依据的摘要"
 		},
 		"snapcompact": {
-			"description": "将历史记录归档到稠密位图中供当前视觉模型回读；无需调用 LLM"
+			"description": "将历史归档为密集位图图像，由当前视觉模型读回；不调用 LLM"
 		},
 		"soft": {
-			"description": "使用压缩模型就地摘要，不调用服务端压缩"
+			"description": "使用压缩模型就地总结，不使用服务器压缩"
 		},
 		"spotlight": {
-			"description": "使用 Spotlight 按后续查询对对话上下文排序，并逐步裁剪至预算内"
+			"description": "使用 Spotlight 依照追问查询对对话上下文排序，并逐步裁剪到预算范围内"
 		}
 	},
 	"compaction.methodOrder": {
 		"handoff": {
-			"description": "生成交接文档，并将其作为压缩摘要继续会话"
+			"description": "生成交接文档，并以其作为压缩摘要继续"
 		},
 		"remote": {
-			"description": "当前路由支持时，使用提供方原生的服务端压缩（OpenAI Responses compact、Anthropic compaction beta，含 Bedrock）"
+			"description": "当活动路由支持时，使用提供方原生的服务器压缩（OpenAI Responses 压缩、Anthropic 压缩测试版，包括在 Bedrock 上）"
 		},
 		"shake": {
-			"description": "在不调用 LLM 的情况下，就地逐步压缩并省略可恢复的大体积内容"
+			"description": "就地逐步压缩并省略可恢复的大体积内容，无需调用大语言模型"
 		},
 		"smolscan": {
-			"description": "让 @smol 模型扫描轮次索引，原文标记关键轮次并输出有据可依的摘要"
+			"description": "让 @smol 模型扫描轮次索引，原样标记关键轮次，并给出有依据的摘要"
 		},
 		"snapcompact": {
-			"description": "将历史记录归档到稠密位图中供当前视觉模型回读；无需调用 LLM"
+			"description": "将历史归档到活动视觉模型可读回的密集位图图像上；不调用大语言模型"
 		},
 		"soft": {
-			"description": "使用压缩模型就地摘要，不调用服务端压缩"
+			"description": "使用压缩模型就地总结，而不使用服务器压缩"
 		},
 		"spotlight": {
-			"description": "使用 Spotlight 按后续查询对对话上下文排序，并逐步裁剪至预算内"
+			"description": "使用 Spotlight 针对后续查询对对话上下文进行排序，并逐步裁剪至预算内"
 		}
 	},
 	"compaction.thresholdPercent": {
 		"10": {
-			"description": "极早触发维护"
+			"description": "极早期维护"
 		},
 		"20": {
-			"description": "很早触发维护"
+			"description": "非常早期维护"
 		},
 		"30": {
-			"description": "较早触发维护"
+			"description": "早期维护"
 		},
 		"40": {
-			"description": "偏早触发维护"
+			"description": "适度偏早维护"
 		},
 		"50": {
-			"description": "过半阈值"
+			"description": "中点"
 		},
 		"60": {
-			"description": "中等上下文占用"
+			"description": "中等上下文用量"
 		},
 		"70": {
 			"description": "均衡"
 		},
 		"75": {
-			"description": "略激进"
+			"description": "略微激进"
 		},
 		"80": {
-			"description": "常规阈值"
+			"description": "典型阈值"
 		},
 		"85": {
-			"description": "激进的上下文占用"
+			"description": "激进上下文用量"
 		},
 		"90": {
 			"description": "非常激进"
@@ -215,7 +215,7 @@
 			"description": "接近上下文上限"
 		},
 		"default": {
-			"description": "上下文窗口减去预留量，上限为 690K token"
+			"description": "窗口减去其预留量，最多 690K 个词元"
 		}
 	},
 	"compaction.thresholdTokens": {
@@ -241,59 +241,59 @@
 			"description": "超大上下文窗口"
 		},
 		"default": {
-			"description": "使用按百分比计算的阈值"
+			"description": "使用基于百分比的阈值"
 		}
 	},
 	"composer.bar": {
 		"cache": {
-			"description": "下一条消息是否会命中缓存"
+			"description": "下一条消息是否从缓存读取"
 		},
 		"collab": {
-			"description": "共享当前会话的协作者"
+			"description": "谁共享此会话"
 		},
 		"cost": {
-			"description": "本次会话的花费"
+			"description": "会话的花费"
 		},
 		"git": {
-			"description": "当前分支及变更状态"
+			"description": "分支及变更内容"
 		},
 		"mode": {
-			"description": "计划模式、目标及其预算、循环及其上限"
+			"description": "计划、目标及其预算、循环及其上限"
 		},
 		"path": {
-			"description": "会话当前的工作目录；点击可切换"
+			"description": "会话的工作位置；点击可移动"
 		},
 		"pr": {
-			"description": "当前分支关联的拉取请求"
+			"description": "分支的拉取请求"
 		},
 		"status": {
-			"description": "将各扩展上报的状态合并为一项显示"
+			"description": "扩展报告的内容，合并为一项"
 		},
 		"stream": {
-			"description": "正在观看推流会话的观众"
+			"description": "流式会话的观看者"
 		},
 		"time_spent": {
-			"description": "Agent 已工作的时长"
+			"description": "Agent 工作了多久"
 		},
 		"tree": {
-			"description": "不在最新轮次时显示当前所处位置"
+			"description": "不在最新轮次时你所处的位置"
 		},
 		"usage": {
-			"description": "订阅套餐的用量限额"
+			"description": "你的订阅限额"
 		}
 	},
 	"computer.takeover": {
 		"always": {
-			"description": "由 omp（而非 Agent）决定：接管每次窗口与元素输入调用，执行时将目标置前，随后把焦点还给你的应用"
+			"description": "由 omp（而非 Agent）决定：接管每个窗口和元素输入调用，为该调用将目标置于前台，然后将焦点返回你的应用"
 		},
 		"fallback": {
-			"description": "优先后台执行；后台路径不可用时短暂将目标窗口置前，随后把焦点还给你的应用（在 macOS 上即使你一直在输入也会归还）。Agent 也可在调用时请求接管"
+			"description": "优先后台；后台路径不可用的调用会短暂将目标置于前台，然后将焦点返回你的应用（在 macOS 上即使你一直在输入）。Agent 也可针对某次调用请求接管"
 		},
 		"foreground": {
-			"description": "由 omp（而非 Agent）决定：对已位于前景的窗口或后台路径不可用的调用接管输入；其余情况保持后台执行"
+			"description": "由 omp（而非 Agent）决定：接管对你已置于前台的窗口的输入，以及后台路径不可用的调用；其他情况保持后台"
 		},
 		"refuse": {
-			"description": "永不接管：后台路径不可用的调用直接失败，同时拒绝 Agent 发起的接管、窗口置前、激活打开、桌面输入及 macOS 菜单操作（右键菜单、弹出菜单与菜单按钮；展开时会占用你的键盘）"
+			"description": "从不接管：后台路径不可用的调用会失败，Agent 自身的接管、置前、激活打开、桌面输入和 macOS 菜单（上下文菜单、弹出菜单和菜单按钮；打开时会占用你的键盘）也会被拒绝"
 		}
 	},
 	"defaultThinkingLevel": {
@@ -307,7 +307,7 @@
 			"description": "轻度推理（约 2k token）"
 		},
 		"max": {
-			"description": "模型支持的最高推理深度"
+			"description": "模型支持的最大推理"
 		},
 		"medium": {
 			"description": "中等推理（约 8k token）"
@@ -316,7 +316,7 @@
 			"description": "极简推理（约 1k token）"
 		},
 		"persistent": {
-			"description": "适用于长耗时任务的持续推理"
+			"description": "为长时间运行任务提供的持续推理"
 		},
 		"xhigh": {
 			"description": "扩展推理（约 32k token）"
@@ -324,19 +324,19 @@
 	},
 	"disassembler.backend": {
 		"auto": {
-			"description": "检测到带 idalib 的安装时使用 IDA Pro，否则使用 Ghidra；绝不自动选用 Binary Ninja"
+			"description": "找到带 idalib 的安装时用 IDA Pro，否则用 Ghidra；从不选择 Binary Ninja"
 		},
 		"binja": {
-			"description": "通过无头 Python API 调用 Binary Ninja（需要支持无头模式的许可证）；不会被“自动”选用；未检测到安装时停用分析"
+			"description": "通过其无头 Python API 使用 Binary Ninja（需要支持无头模式的许可证）；Auto 从不选择它；未找到安装时禁用分析"
 		},
 		"ghidra": {
-			"description": "通过 PyGhidra 调用 Ghidra；若未安装，首次分析时自动配置 Ghidra 12.2、JDK 25 与 PyGhidra"
+			"description": "通过 PyGhidra 使用 Ghidra；首次分析时若未安装则预备 Ghidra 12.2、JDK 25 和 PyGhidra"
 		},
 		"ida": {
-			"description": "通过 idalib 调用 IDA Pro；未检测到安装时停用分析"
+			"description": "通过 idalib 使用 IDA Pro；未找到安装时禁用分析"
 		},
 		"none": {
-			"description": "仅读取可执行文件元数据；停用分析"
+			"description": "仅读取可执行文件元数据；禁用分析"
 		}
 	},
 	"display.advisorCollapsedLines": {
@@ -346,32 +346,32 @@
 	},
 	"display.pinnedAgents": {
 		"collapsed": {
-			"description": "显示几行并附带展开按钮"
+			"description": "显示几行，并提供展开按钮"
 		},
 		"full": {
-			"description": "始终列出所有运行中的 Agent"
+			"description": "始终列出每个活跃 Agent"
 		},
 		"off": {
-			"description": "隐藏固定跳转列表"
+			"description": "隐藏固定的跳转列表"
 		}
 	},
 	"display.shimmer": {
 		"classic": {
-			"description": "柔和的余弦光波掠过文本"
+			"description": "柔和的余弦波扫过文本"
 		},
 		"disabled": {
-			"description": "无动画；静态暗色文本"
+			"description": "无动画；静态弱化文本"
 		},
 		"kitt": {
-			"description": "1982 年《霹雳游侠》红光左右往复扫描"
+			"description": "Knight Rider 1982 红灯左右弹跳"
 		}
 	},
 	"display.toolActivity": {
 		"concise": {
-			"description": "每次调用占一行：时间、状态、工具与意图；不显示参数或输出"
+			"description": "每次调用显示一行：时间、状态、工具与意图；不含参数或输出"
 		},
 		"detailed": {
-			"description": "完整工具卡片，包含参数与输出预览"
+			"description": "完整工具卡片，含参数与输出预览"
 		},
 		"hidden": {
 			"description": "在对话记录中隐藏工具调用与结果"
@@ -379,19 +379,19 @@
 	},
 	"display.usage.items": {
 		"request.cache": {
-			"description": "缓存读取 token 数"
+			"description": "缓存读取 token"
 		},
 		"request.cost": {
-			"description": "本次 API 调用的花费"
+			"description": "此次 API 调用费用"
 		},
 		"request.delta": {
-			"description": "从提交提示词到本次请求的耗时（Δ）"
+			"description": "提示词到本次请求（Δ）"
 		},
 		"request.duration": {
-			"description": "本次 API 调用的耗时"
+			"description": "此次 API 调用耗时"
 		},
 		"request.input": {
-			"description": "提示词 token 数（含缓存写入）"
+			"description": "提示词 token，含缓存写入"
 		},
 		"request.rate": {
 			"description": "每秒输出 token 数"
@@ -400,13 +400,13 @@
 			"description": "请求完成时间"
 		},
 		"request.ttft": {
-			"description": "首 token 延迟"
+			"description": "首 token 时间"
 		},
 		"turn.time": {
-			"description": "从提交提示词到让出的总耗时（含工具调用）"
+			"description": "提示词显示到让出为止，包含工具调用"
 		},
 		"turn.tokens": {
-			"description": "所有请求的输入与输出 token 总计"
+			"description": "每次请求的提示词与输出 token 数"
 		}
 	},
 	"edit.fuzzyThreshold": {
@@ -425,56 +425,56 @@
 	},
 	"exa.searchMode": {
 		"full": {
-			"description": "自动搜索，附带逐条结果摘要与综合回答；Exa 按每条摘要计费"
+			"description": "自动搜索，附带每条结果的摘要并合成一个答案；Exa 对每条摘要计费"
 		},
 		"lite": {
-			"description": "低延迟搜索，返回与查询相关的高亮片段作为摘要"
+			"description": "低延迟搜索，以与查询相关的高亮作为片段"
 		}
 	},
 	"features.unexpectedStopDetection": {
 		"mechanical": {
-			"description": "在无可见助手消息的停止时重试；不含工具调用（默认）"
+			"description": "重试在没有可见的助手消息时停止；工具调用不计入（默认）"
 		},
 		"none": {
 			"description": "已禁用"
 		},
 		"smart": {
-			"description": "机械检测 + 用小模型对纯文本停止做分类"
+			"description": "对纯文本停止使用机械规则和小模型进行分类"
 		}
 	},
 	"find.enabled": {
 		"auto": {
-			"description": "首个可用 judge 为原生模型时启用"
+			"description": "当第一个可用的评判角色为原生时启用"
 		},
 		"off": {
 			"description": "禁用 find 工具"
 		},
 		"on": {
-			"description": "无论 judge 角色解析到哪个模型，始终启用"
+			"description": "始终启用，无论评判角色解析为哪个模型"
 		}
 	},
 	"hindsight.retainMode": {
 		"full-session": {
-			"description": "每个会话 upsert 一份文档（推荐）"
+			"description": "每个会话 upsert 一个文档（推荐）"
 		},
 		"last-turn": {
-			"description": "按轮次边界分块保留"
+			"description": "按轮次边界切分的分块保留"
 		}
 	},
 	"hindsight.scoping": {
 		"global": {
-			"description": "共用一个记忆库——所有项目看到相同的记忆"
+			"description": "一个共享记忆库，所有项目看到同一批记忆"
 		},
 		"per-project": {
-			"description": "按 cwd 目录名隔离记忆库——项目之间互不可见"
+			"description": "按 cwd 目录名隔离的独立记忆库，项目之间看不到彼此的记忆"
 		},
 		"per-project-tagged": {
-			"description": "共享记忆库，保留时打上 project:<cwd> 标签。召回时同时返回项目记忆与未打标签的全局记忆"
+			"description": "共享记忆库，保留的记忆带有 project:<cwd> 标记。召回时项目记忆与无标记的全局记忆一起呈现"
 		}
 	},
 	"images.evictionStep": {
 		"0": {
-			"description": "仅丢弃超出部分；每新增一张图像或一段录音都会破坏提示词缓存"
+			"description": "恰好丢弃超出部分；每新增一张图片或一段录音就中断一次缓存"
 		},
 		"10": {
 			"description": "小步长"
@@ -483,35 +483,35 @@
 			"description": "默认"
 		},
 		"50": {
-			"description": "大步长；缓存失效次数最少"
+			"description": "大步长；缓存中断最少"
 		}
 	},
 	"images.questionRouting": {
 		"active": {
-			"description": "绝不将图像发送到其他模型或提供方。"
+			"description": "从不将图像发送到其他模型或提供方。"
 		},
 		"auto": {
-			"description": "依次尝试 vision 角色、默认角色、当前模型，最后任意视觉模型。"
+			"description": "视觉角色、默认角色、当前模型，然后任意视觉模型。"
 		}
 	},
 	"images.urls.backends": {
 		"0x0": {
-			"description": "公开上传的内容按文件大小决定的保留期后过期。"
+			"description": "公开上传在由文件大小决定的保留窗口后过期。"
 		},
 		"amazon-s3": {
-			"description": "S3 对象存储"
+			"description": "S3"
 		},
 		"azure-storage": {
 			"description": "对象存储"
 		},
 		"backblaze-b2": {
-			"description": "可配置原生 B2 应用密钥或 S3 兼容访问密钥。"
+			"description": "配置原生 B2 应用密钥或 S3 兼容访问密钥。"
 		},
 		"bore": {
 			"description": "隧道"
 		},
 		"box": {
-			"description": "云盘文件"
+			"description": "云文件"
 		},
 		"catbox": {
 			"description": "匿名托管"
@@ -526,58 +526,58 @@
 			"description": "外部命令"
 		},
 		"devtunnel": {
-			"description": "必须在本地登录 devtunnel CLI。"
+			"description": "devtunnel CLI 必须在本地登录。"
 		},
 		"direct": {
-			"description": "本地直出服务"
+			"description": "本地服务"
 		},
 		"discord": {
-			"description": "即时通讯"
+			"description": "消息传递"
 		},
 		"dropbox": {
-			"description": "云盘文件"
+			"description": "云文件"
 		},
 		"flickr": {
-			"description": "图床"
+			"description": "图片托管"
 		},
 		"ftp": {
 			"description": "文件传输"
 		},
 		"garage": {
-			"description": "S3 对象存储"
+			"description": "S3 存储"
 		},
 		"google-cloud-storage": {
 			"description": "对象存储"
 		},
 		"google-drive": {
-			"description": "云盘文件"
+			"description": "云文件"
 		},
 		"imageshack": {
 			"description": "该 API 需要付费订阅。"
 		},
 		"imgur": {
-			"description": "上传需要提供 Imgur 访问令牌或客户端 ID。"
+			"description": "上传需要 Imgur 访问 token 或 client ID 之一。"
 		},
 		"lambda": {
-			"description": "公共服务已下线；需要配置替代端点。"
+			"description": "公共服务已离线；需要替换端点。"
 		},
 		"litterbox": {
-			"description": "上传内容为临时保存。"
+			"description": "上传是临时的。"
 		},
 		"lobfile": {
-			"description": "公共服务已下线；需要配置替代端点。"
+			"description": "公共服务已离线；需要替换端点。"
 		},
 		"localhost-run": {
 			"description": "隧道"
 		},
 		"localhostr": {
-			"description": "公共服务已下线；需要配置替代端点。"
+			"description": "公共服务已离线；需要替换端点。"
 		},
 		"mediafire": {
-			"description": "公共 API 已弃用；需要配置替代端点。"
+			"description": "公共 API 已弃用；需要替换端点。"
 		},
 		"minio": {
-			"description": "S3 对象存储"
+			"description": "S3 存储"
 		},
 		"named-cloudflared": {
 			"description": "隧道"
@@ -586,10 +586,10 @@
 			"description": "隧道"
 		},
 		"onedrive": {
-			"description": "云盘文件"
+			"description": "云文件"
 		},
 		"owncloud": {
-			"description": "WebDAV 存储"
+			"description": "WebDAV"
 		},
 		"pinggy": {
 			"description": "隧道"
@@ -598,28 +598,28 @@
 			"description": "自托管"
 		},
 		"pomf": {
-			"description": "Pomf 托管"
+			"description": "Pomf"
 		},
 		"provider-files": {
-			"description": "提供方文件引用仅限 API 内部有效，并非公开图像 URL。"
+			"description": "提供方文件引用仅限 API 本地，而非公开图片 URL。"
 		},
 		"puush": {
-			"description": "公共服务已停运；需要配置替代端点。"
+			"description": "公共服务已停止运行；需要替换端点。"
 		},
 		"r2": {
-			"description": "S3 对象存储"
+			"description": "S3 存储"
 		},
 		"s-ul": {
 			"description": "文件托管"
 		},
 		"seafile": {
-			"description": "云盘文件"
+			"description": "云文件"
 		},
 		"sendspace": {
-			"description": "公共发现 API 已弃用；需要配置替代端点。"
+			"description": "公共发现 API 已弃用；需要替换端点。"
 		},
 		"shared-folder": {
-			"description": "本地文件系统"
+			"description": "文件系统"
 		},
 		"ssh": {
 			"description": "隧道"
@@ -628,46 +628,46 @@
 			"description": "隧道"
 		},
 		"tigris": {
-			"description": "S3 对象存储"
+			"description": "S3 存储"
 		},
 		"tmpfiles": {
-			"description": "公开上传的内容为临时保存。"
+			"description": "公开上传是临时的。"
 		},
 		"transfer-sh": {
-			"description": "已停运的公共端点已被屏蔽；需要配置自托管替代端点。"
+			"description": "已停用的公共端点已被封禁；需要自托管替代方案。"
 		},
 		"uguu": {
-			"description": "公开上传的内容约三小时后过期。"
+			"description": "公开上传约三小时后过期。"
 		},
 		"vgyme": {
-			"description": "图床"
+			"description": "图片托管"
 		},
 		"zrok": {
-			"description": "必须先启用本地 zrok 环境。"
+			"description": "本地 zrok 环境必须已启用。"
 		}
 	},
 	"inlineToolDescriptors": {
 		"auto": {
-			"description": "仅对 Gemini 模型内联工具描述；其余保留在工具 schema 中"
+			"description": "为 Gemini 模型使用内联描述符；否则将其保留在工具 schema 中"
 		},
 		"off": {
-			"description": "仅在提供方工具 schema 中保留工具描述"
+			"description": "仅将描述符保留在提供方工具 schema 中"
 		},
 		"on": {
-			"description": "始终在系统提示词中内联工具描述"
+			"description": "始终将描述符内联到系统提示词中"
 		}
 	},
 	"input.continueShortcuts": {
 		"c": {
-			"description": "在 /guided-goal 访谈提问期间作为普通回复发送"
+			"description": "在 /guided-goal 访谈提问时作为普通回复发送"
 		}
 	},
 	"isolation.backend": {
 		"apfs": {
-			"description": "macOS clonefile reflink（APFS）"
+			"description": "macOS clonefile 重链接（APFS）"
 		},
 		"auto": {
-			"description": "检测到 ovnfs 时，隔离 Subagent 与 `/wt` 使用 ovnfs 检出；否则（以及其他工作树）由 PAL 选择最佳可用后端"
+			"description": "隔离的子代理和 `/wt` 在发现 ovnfs 时使用 ovnfs 检出；否则（以及其他工作树）由 PAL 选择最佳可用后端"
 		},
 		"block-clone": {
 			"description": "Windows FSCTL_DUPLICATE_EXTENTS_TO_FILE（ReFS / Dev Drive）"
@@ -676,16 +676,16 @@
 			"description": "btrfs 子卷快照"
 		},
 		"overlayfs": {
-			"description": "Linux 内核 overlay（不可用时回退至 fuse-overlayfs）"
+			"description": "Linux 内核浮层（或 fuse-overlayfs 回退）"
 		},
 		"projfs": {
 			"description": "Windows 投影文件系统"
 		},
 		"rcopy": {
-			"description": "可用时使用 git worktree，否则递归复制"
+			"description": "git 工作树若可用，否则递归复制"
 		},
 		"reflink": {
-			"description": "Linux FICLONE 单文件 reflink"
+			"description": "Linux FICLONE 逐文件重链接"
 		},
 		"zfs": {
 			"description": "ZFS 快照 + 克隆"
@@ -693,43 +693,43 @@
 	},
 	"live.model": {
 		"openai/gpt-live-1.1": {
-			"description": "支持边说边听"
+			"description": "边说边听"
 		},
 		"xai/grok-voice-3.0": {
-			"description": "轮流对话；仅使用本机麦克风与扬声器，不使用远程查看者的设备"
+			"description": "轮流进行；使用本机的麦克风和扬声器，绝不使用远程查看者的"
 		}
 	},
 	"live.provider": {
 		"auto": {
-			"description": "有 OpenAI Codex 登录时使用 Codex，否则有 Stencil 账号时使用 Stencil Cloud"
+			"description": "使用 OpenAI Codex 登录的 Codex，否则使用 Stencil 账号的 Stencil Cloud"
 		},
 		"codex": {
 			"description": "通过你的 OpenAI Codex（ChatGPT）登录使用 GPT-Live"
 		},
 		"stencil": {
-			"description": "通过 Stencil Cloud 使用 GPT-Live，计入你的 omp pass"
+			"description": "通过 Stencil Cloud 使用 GPT-Live，由你的 omp 通行证计费"
 		}
 	},
 	"live.sleepPrevention": {
 		"display": {
-			"description": "同时防止显示器空闲休眠（macOS `caffeinate -i -d`）"
+			"description": "同时阻止显示器空闲休眠（macOS `caffeinate -i -d`）"
 		},
 		"idle": {
 			"description": "保持系统唤醒（macOS `caffeinate -i`）"
 		},
 		"off": {
-			"description": "除 Agent 轮次期间 power.sleepPrevention 的防休眠外不额外保持唤醒"
+			"description": "在 Agent 轮次期间，除 power.sleepPrevention 外不持有其他锁"
 		}
 	},
 	"loop.mode": {
 		"compact": {
-			"description": "先压缩会话上下文，再重新提交提示词"
+			"description": "压缩会话上下文，然后重新提交提示词"
 		},
 		"prompt": {
-			"description": "将提示词作为后续消息重新提交（当前默认行为）"
+			"description": "将提示词作为后续消息重新提交（当前行为）"
 		},
 		"reset": {
-			"description": "开启新会话，再重新提交提示词"
+			"description": "启动新会话，然后重新提交提示词"
 		}
 	},
 	"lsp.requestTimeout": {
@@ -742,7 +742,7 @@
 			"description": "启动时检查并自动安装更新"
 		},
 		"notify": {
-			"description": "启动时检查并在有可用更新时通知"
+			"description": "启动时检查，有更新时通知"
 		},
 		"off": {
 			"description": "不检查插件更新"
@@ -750,19 +750,19 @@
 	},
 	"memory.backend": {
 		"hindsight": {
-			"description": "Vectorize Hindsight 远程记忆服务"
+			"description": "向量化 Hindsight 远程记忆服务"
 		},
 		"local": {
-			"description": "本地滚动摘要流水线（memory_summary.md）"
+			"description": "本地 rollout 摘要流水线（memory_summary.md）"
 		},
 		"mnemopi": {
-			"description": "本地 SQLite 召回/保留后端，支持可选向量嵌入"
+			"description": "本地 SQLite 回忆与保留后端，可选嵌入向量"
 		},
 		"off": {
 			"description": "不运行记忆子系统"
 		},
 		"sharpshooter": {
-			"description": "遇阻触发的项目决策文件（architecture/product/style），在后台汇总整理"
+			"description": "由摩擦门控的项目决策文件（架构、产品、风格），在后台整合"
 		}
 	},
 	"minP": {
@@ -770,7 +770,7 @@
 			"description": "使用提供方默认值"
 		},
 		"0.01": {
-			"description": "高度宽松"
+			"description": "非常宽松"
 		},
 		"0.05": {
 			"description": "均衡"
@@ -781,82 +781,82 @@
 	},
 	"mnemopi.embeddingVariant": {
 		"en": {
-			"description": "BAAI/bge-base-en-v1.5（768 维），仅支持英文"
+			"description": "BAAI/bge-base-en-v1.5（768d），仅支持英文"
 		},
 		"multilingual": {
-			"description": "intfloat/multilingual-e5-large（1024 维），支持跨语言召回"
+			"description": "intfloat/multilingual-e5-large（1024d），支持跨语言回忆"
 		}
 	},
 	"mnemopi.llmMode": {
 		"none": {
-			"description": "停用 Mnemopi 的 LLM 记忆提取"
+			"description": "禁用 Mnemopi 基于 LLM 的提取"
 		},
 		"remote": {
 			"description": "使用下方的 Mnemopi 远程 LLM 设置"
 		},
 		"smol": {
-			"description": "使用在线模型（优先 /models 中的 MEMORY 角色，其次 TINY，再次 @smol）"
+			"description": "使用在线模型（来自 /models 的 MEMORY 角色，否则使用 TINY，再否则使用 @smol）"
 		}
 	},
 	"mnemopi.recallRelevance": {
 		"auto": {
-			"description": "仅在存在原生 judge 后端时过滤；否则注入全部召回记忆"
+			"description": "仅在使用原生评判后端时过滤；否则注入每一条回忆到的记忆"
 		},
 		"off": {
-			"description": "从不过滤；注入全部召回记忆"
+			"description": "不过滤；注入每一条回忆到的记忆"
 		},
 		"on": {
-			"description": "使用 judge 角色解析到的任意模型进行过滤；端侧 judge 模型可能仅来得及判定部分记忆"
+			"description": "使用评判角色解析出的任意模型进行过滤；设备端评判器可能只来得及回答部分记忆"
 		}
 	},
 	"mnemopi.scoping": {
 		"global": {
-			"description": "所有项目共用同一个 Mnemopi 记忆库"
+			"description": "所有项目共用一个 Mnemopi 库"
 		},
 		"per-project": {
-			"description": "按 cwd 目录名划分的项目级 Mnemopi 记忆库"
+			"description": "按 cwd 的基本名称，为每个项目分别建立本地 Mnemopi 库"
 		},
 		"per-project-tagged": {
-			"description": "写入项目级记忆库，但召回时合并项目与共享结果"
+			"description": "写入项目本地库，但合并项目与共享的回忆结果"
 		}
 	},
 	"modelRoleStorage": {
 		"global": {
-			"description": "将角色模型与启动预设保存到当前配置档案中"
+			"description": "将角色模型和启动预设保存在当前配置档配置中"
 		},
 		"project": {
-			"description": "可按项目或全局设置角色模型；启动预设保存到全局配置"
+			"description": "选择项目或全局角色；在全局保存启动预设"
 		},
 		"session": {
-			"description": "仅在当前会话中保留角色修改与预设切换，不改动配置文件"
+			"description": "保持角色编辑和预设切换仅在本会话生效，不改动配置"
 		}
 	},
 	"personality": {
 		"default": {
-			"description": "精炼、重证据的工程师；高信息密度、面向行动的回复"
+			"description": "简洁、以证据为先的工程师；回复密集且以行动为导向"
 		},
 		"friendly": {
-			"description": "温暖、善于鼓励的协作者，注重推进节奏与士气"
+			"description": "温暖、鼓励型的协作者，专注于推进势头与士气"
 		},
 		"none": {
-			"description": "完全省略 personality 块"
+			"description": "完全省略 personality 区块"
 		},
 		"pragmatic": {
-			"description": "直接、高效的工程师，注重清晰度与严谨性"
+			"description": "直接、高效的工程师，专注于清晰与严谨"
 		}
 	},
 	"power.sleepPrevention": {
 		"display": {
-			"description": "同时阻止显示器空闲休眠（macOS `caffeinate -i -d`）"
+			"description": "同时阻止显示器闲置休眠（macOS `caffeinate -i -d`）"
 		},
 		"idle": {
-			"description": "Agent 运行轮次期间保持系统唤醒（macOS `caffeinate -i`）"
+			"description": "Agent 运行轮次时保持系统唤醒（macOS `caffeinate -i`）"
 		},
 		"off": {
-			"description": "不阻止任何休眠"
+			"description": "不阻止任何睡眠"
 		},
 		"system": {
-			"description": "接通电源时同时阻止全部系统休眠并声明用户活跃（macOS `caffeinate -i -d -s -u`）"
+			"description": "同时阻止接入电源时的所有系统睡眠，并声明用户处于活跃状态（macOS `caffeinate -i -d -s -u`）"
 		}
 	},
 	"presencePenalty": {
@@ -864,71 +864,71 @@
 			"description": "无惩罚"
 		},
 		"1": {
-			"description": "鼓励新颖度"
+			"description": "鼓励新颖性"
 		},
 		"2": {
-			"description": "强力鼓励新颖度"
+			"description": "强新颖性"
 		},
 		"-1": {
 			"description": "使用提供方默认值"
 		},
 		"0.5": {
-			"description": "轻度鼓励新颖度"
+			"description": "轻度新颖性"
 		}
 	},
 	"prewalk.auto": {
 		"escalate": {
-			"description": "与 On 类似，但先在预走规划模型（prewalk.from）上规划：确认为前置困难推理的任务会在初始化前切到该模型并由它交接；下一任务回到本任务起始时的模型。若当前已是规划模型则等同于 On，但此时 '@initial' 无可交回的目标"
+			"description": "类似 On，但会先在 Prewalk 规划模型（prewalk.from）上规划：一个有把握前置加载的任务会在设置前迁移到该规划模型，并从该模型交接；下一个任务会回到这个任务开始的位置。当规划模型已经激活时，这一项等同于 On，只是 '@initial' 届时没有可交还的对象"
 		},
 		"off": {
-			"description": "从不为预走对提示词做分类"
+			"description": "从不为 prewalk 分类提示词"
 		},
 		"on": {
-			"description": "对确认为前置困难推理的任务，激活从当前模型到自动预走目标的交接；下一任务回到规划模型开始"
+			"description": "对于可确信属于前置型的任务，启用从活跃模型到自动目标的交接；下一个任务将回到规划模型上启动"
 		},
 		"suggest": {
-			"description": "为每个任务分类并报告判定结果，以及 Escalate 模式是否会改用其他模型规划，但不激活预走"
+			"description": "对每个任务进行分类，并报告该决定，以及 Escalate 是否会在另一个模型上规划，但不启用 prewalk"
 		}
 	},
 	"providers.autoThinkingMaxEffort": {
 		"max": {
-			"description": "模型支持时，分类器可解析到 max"
+			"description": "在模型支持的情况下，分类器可能解析为 max"
 		},
 		"xhigh": {
-			"description": "分类器最高仅解析到 xhigh（默认）"
+			"description": "分类器在 xhigh 处停止（默认）"
 		}
 	},
 	"providers.cacheRetention": {
 		"auto": {
-			"description": "提供方默认——Anthropic OAuth 订阅会话默认 1 小时，API 密钥默认 5 分钟；PI_CACHE_RETENTION 仍生效"
+			"description": "提供方默认——Anthropic OAuth 订阅者会话默认为 1h，API 密钥使用 5m；PI_CACHE_RETENTION 仍然生效"
 		},
 		"long": {
-			"description": "在受支持的提供方上使用更长 TTL（Anthropic / Bedrock 1 小时，OpenAI GPT-5.6+ Responses 12 小时）；写入成本更高，仅在活跃运行期间预热"
+			"description": "更长的 TTL（在支持的情况下：Anthropic/Bedrock 1 小时、OpenAI GPT-5.6+ Responses 12 小时）；写入成本更高，仅在活跃运行期间预热"
 		},
 		"none": {
-			"description": "禁用提示词缓存与缓存亲和路由"
+			"description": "禁用提示词缓存和缓存亲和性路由"
 		},
 		"short": {
-			"description": "缓存写入成本最低；配合缓存预热可在空闲时保持短时条目有效"
+			"description": "最便宜的缓存写入；配合缓存预热，在空闲时保持短期条目存活"
 		}
 	},
 	"providers.cacheWarming": {
 		"idle": {
-			"description": "在预期节省高于成本下限时，也在两次运行之间刷新 5 分钟缓存条目"
+			"description": "在运行间隙也刷新 5 分钟条目，只要预期节省仍高于成本下限"
 		},
 		"off": {
 			"description": "禁用缓存预热"
 		},
 		"streaming": {
-			"description": "在长耗时工具执行期间保护高成本前缀；Agent 进入空闲后停止"
+			"description": "在长时间工具执行期间保护昂贵的前缀；当 Agent 稳定后停止"
 		}
 	},
 	"providers.cacheWarmingStrategy": {
 		"auto": {
-			"description": "在刷新开销仍比重新缓存更划算时持续刷新，之后对大提示词执行压缩或任其过期"
+			"description": "在刷新支出不超过更便宜买断成本时持续刷新，然后压缩大型提示词或让条目过期"
 		},
 		"compact": {
-			"description": "提示词达到桥接压缩阈值后，在首次决策点立即压缩"
+			"description": "一旦提示词达到桥接压缩阈值，就在首次决策时压缩"
 		},
 		"keepalive": {
 			"description": "从不压缩；持续刷新直到不再划算"
@@ -945,7 +945,7 @@
 			"description": "使用 r.jina.ai 读取器（JINA_API_KEY 可选）"
 		},
 		"local": {
-			"description": "进程内读取引擎（始终可用）"
+			"description": "进程内读取器引擎（始终可用）"
 		},
 		"parallel": {
 			"description": "需要 PARALLEL_API_KEY"
@@ -953,21 +953,15 @@
 	},
 	"providers.fireworksTier": {
 		"priority": {
-			"description": "优先服务路径：可靠性更高，按更高 token 单价计费"
+			"description": "优先级服务路径：可靠性更高，每 token 溢价定价"
 		},
 		"standard": {
-			"description": "默认服务路径（不发送 service_tier）"
+			"description": "默认服务路径（不使用 service_tier）"
 		}
 	},
 	"providers.kimiApiFormat": {
-		"anthropic": {
-			"description": "api.moonshot.ai"
-		},
 		"auto": {
 			"description": "使用模型服务端声明的协议"
-		},
-		"openai": {
-			"description": "api.kimi.com"
 		}
 	},
 	"providers.openaiWebsockets": {
@@ -975,27 +969,27 @@
 			"description": "使用 Codex 模型默认值"
 		},
 		"off": {
-			"description": "为 OpenAI Codex 模型禁用 WebSockets"
+			"description": "对 OpenAI Codex 模型禁用 WebSockets"
 		},
 		"on": {
-			"description": "为 OpenAI Codex 模型强制启用 WebSockets"
+			"description": "强制 OpenAI Codex 模型使用 websockets"
 		}
 	},
 	"providers.openrouterVariant": {
 		"default": {
-			"description": "不加后缀；使用 OpenRouter 默认路由"
+			"description": "无后缀；使用 OpenRouter 的默认路由"
 		},
 		"exacto": {
-			"description": "精选高质量提供方（仅适用于部分模型）"
+			"description": "精选的高质量提供方（仅为部分模型定义）"
 		},
 		"floor": {
-			"description": "优先最低价的可用提供方"
+			"description": "优先选择最便宜的可用提供方"
 		},
 		"nitro": {
-			"description": "优先吞吐量与最低延迟"
+			"description": "优先考虑吞吐量 / 最低延迟"
 		},
 		"online": {
-			"description": "启用 OpenRouter 的联网搜索插件"
+			"description": "启用 OpenRouter 的网页搜索插件"
 		}
 	},
 	"providers.streamFirstEventTimeoutSeconds": {
@@ -1003,7 +997,7 @@
 			"description": "禁用首事件超时"
 		},
 		"-1": {
-			"description": "使用提供方默认值与 PI_* 超时环境变量"
+			"description": "使用提供方默认值和 PI_* 超时环境变量"
 		}
 	},
 	"providers.streamIdleTimeoutSeconds": {
@@ -1011,30 +1005,30 @@
 			"description": "禁用空闲超时"
 		},
 		"-1": {
-			"description": "使用提供方默认值与 PI_* 超时环境变量"
+			"description": "使用提供方默认值和 PI_* 超时环境变量"
 		}
 	},
 	"providers.tinyModelDevice": {
 		"auto": {
-			"description": "由 ONNX Runtime 自动选择执行提供方"
+			"description": "让 ONNX Runtime 选择提供方"
 		},
 		"coreml": {
-			"description": "Apple CoreML（需显式启用；可能加载失败）"
+			"description": "Apple CoreML（需手动启用；可能加载失败）"
 		},
 		"cpu": {
-			"description": "仅使用 CPU 推理"
+			"description": "仅 CPU 推理"
 		},
 		"cuda": {
 			"description": "NVIDIA CUDA（Linux x64）"
 		},
 		"default": {
-			"description": "仅使用 CPU 推理"
+			"description": "仅 CPU 推理"
 		},
 		"dml": {
 			"description": "DirectML 后端（Windows）"
 		},
 		"gpu": {
-			"description": "硬件加速后端（WebGPU / Metal、CUDA 或 DirectML）"
+			"description": "加速提供方（WebGPU/Metal、CUDA 或 DirectML）"
 		},
 		"metal": {
 			"description": "MLX 的别名"
@@ -1046,7 +1040,7 @@
 			"description": "WebAssembly 后端"
 		},
 		"webgpu": {
-			"description": "WebGPU / Metal 后端"
+			"description": "WebGPU/Metal 后端"
 		},
 		"webnn": {
 			"description": "WebNN 后端"
@@ -1063,16 +1057,16 @@
 	},
 	"providers.tinyModelDtype": {
 		"auto": {
-			"description": "由 transformers.js 按设备自动选择"
+			"description": "让 transformers.js 按设备选择"
 		},
 		"bnb4": {
-			"description": "bitsandbytes 4 位量化"
+			"description": "bitsandbytes 4 位"
 		},
 		"default": {
-			"description": "各模型自带的 dtype（当前为 q4）"
+			"description": "每个模型随附的 dtype（当前为 q4）"
 		},
 		"fp16": {
-			"description": "16 位浮点；保真度更高、体积更大"
+			"description": "16 位浮点；保真度更高，体积更大"
 		},
 		"fp32": {
 			"description": "全精度；体积最大、速度最慢"
@@ -1081,22 +1075,22 @@
 			"description": "有符号 8 位整数"
 		},
 		"q1": {
-			"description": "1 位权重"
+			"description": "1 比特权重"
 		},
 		"q1f16": {
-			"description": "1 位权重与 fp16 激活值"
+			"description": "1 比特权重，fp16 激活"
 		},
 		"q2": {
-			"description": "2 位权重"
+			"description": "2 比特权重"
 		},
 		"q2f16": {
-			"description": "2 位权重与 fp16 激活值"
+			"description": "2 比特权重，fp16 激活"
 		},
 		"q4": {
 			"description": "4 位权重；体积最小、速度最快"
 		},
 		"q4f16": {
-			"description": "4 位权重与 fp16 激活值"
+			"description": "4 位权重，搭配 fp16 激活"
 		},
 		"q8": {
 			"description": "8 位量化"
@@ -1119,40 +1113,40 @@
 			"description": "轻度惩罚"
 		},
 		"1.2": {
-			"description": "均衡"
+			"description": "平衡"
 		},
 		"1.5": {
-			"description": "强力惩罚"
+			"description": "强惩罚"
 		}
 	},
 	"retry.fallbackOn": {
 		"any": {
-			"description": "任意提供方错误均可触发切换模型"
+			"description": "遇到任何提供方错误都可能切换模型"
 		},
 		"except-usage-limit": {
-			"description": "遇到用量限额时等待或上报；其他错误触发切换"
+			"description": "等待用量限制解除，或向用户报错；遇到其他错误时切换模型"
 		},
 		"usage-limit": {
-			"description": "仅在触发用量限额时切换；其他错误在原模型重试后上报"
+			"description": "仅在达到用量限制时切换；其他错误先在同一模型上重试，仍失败则向用户报错"
 		}
 	},
 	"retry.fallbackRevertPolicy": {
 		"cooldown-expiry": {
-			"description": "主模型的抑制窗口结束后切回主模型"
+			"description": "抑制窗口结束后返回主模型"
 		},
 		"never": {
-			"description": "保持在回退模型，直至手动更改"
+			"description": "保持在回退模型上，直到手动更改"
 		}
 	},
 	"retry.usageReservePct": {
 		"5": {
-			"description": "仅在即将耗尽时介入"
+			"description": "只在几乎耗尽时才采取行动"
 		},
 		"10": {
 			"description": "均衡的安全余量"
 		},
 		"15": {
-			"description": "偏保守"
+			"description": "保守"
 		},
 		"20": {
 			"description": "提前保护"
@@ -1163,161 +1157,158 @@
 	},
 	"retry.usageReservePolicy": {
 		"auto": {
-			"description": "始终选择下一个符合条件的已配置回退模型"
+			"description": "始终选择下一个符合条件的已配置回退"
 		},
 		"confirm": {
-			"description": "交互式会话在确认前保持使用主模型；后台 Agent 自动回退"
+			"description": "在确认前，交互会话保持在主模型上；后台代理自动回退"
 		},
 		"fail-closed": {
-			"description": "不消耗预留配额，也不切换到回退模型"
+			"description": "不消耗预留配额，也不选择回退"
 		}
 	},
 	"session.worktreeScope": {
 		"directory": {
-			"description": "仅包含保存在当前目录的会话"
+			"description": "仅显示为此目录保存的会话"
 		},
 		"repo": {
-			"description": "同时包含同级工作树中的会话"
+			"description": "还包括来自同级工作树的会话"
 		}
 	},
 	"share.store": {
 		"blob": {
-			"description": "上传至共享服务器（无需 GitHub 账号；避免 Gist API 速率限制）"
+			"description": "上传到共享服务器（无需 GitHub 账号；可避开 gist API 速率限制）"
 		},
 		"gist": {
-			"description": "推送至私密 Gist（需要已认证的 gh），失败时回退至共享服务器"
+			"description": "推送到密钥 gist（需要已通过认证的 gh），失败则回退到共享服务器"
 		}
 	},
 	"snapcompact.shape": {
 		"11on16-bw": {
-			"description": "加宽字距的 11x16 单元格，增大字符间距。Anthropic 默认。"
+			"description": "11x16 单元格，字符间额外间距。Anthropic 的默认项"
 		},
 		"5x8-bw": {
-			"description": "2576px 帧上的原始 5x8 网格，黑色字迹。"
+			"description": "2576px 画框上的原始 5x8 网格，黑色墨水"
 		},
 		"5x8-sent": {
-			"description": "最初的 Snapcompact 布局（引入布局表之前的会话采用此格式渲染）。"
+			"description": "原始 Snapcompact 形状（形态表之前的会话即渲染此形状）"
 		},
 		"6x12-dim": {
-			"description": "6x12 单元格，黑色字迹，虚词淡化为灰色。"
+			"description": "6x12 单元格，黑色墨水，功能词以灰色弱化"
 		},
 		"6x6u-bw": {
-			"description": "稠密 6x6 单元格，单帧可容纳更多字符，黑色字迹。"
+			"description": "紧凑的 6x6 单元格每帧容纳更多字符，黑色墨水"
 		},
 		"6x6u-sent": {
-			"description": "最稠密单元格，按句子切换色相字迹。"
+			"description": "最紧凑的单元格，使用句子色调墨水"
 		},
 		"8on16-bw": {
-			"description": "加宽行距的 8x16 单元格，黑色字迹。"
+			"description": "8x16 单元格，额外行距，黑色墨水"
 		},
 		"8on22-bw": {
-			"description": "加宽行距的 8x22 单元格，避免行间拥挤。OpenAI/Google 默认。"
+			"description": "8x22 单元格，额外行距避免行间拥挤。OpenAI/Google 的默认项"
 		},
 		"8x13-bw": {
-			"description": "8x13 单元格，黑色字迹。"
+			"description": "8x13 单元格，黑色墨水"
 		},
 		"8x8r-bw": {
-			"description": "黑色字迹的方形单元格；每行在浅色高亮条带上重复绘制一次。"
+			"description": "方形单元格，黑色墨水；每行在浅色高亮带上重复显示"
 		},
 		"8x8r-sent": {
-			"description": "重复行网格，字迹按句子边界在六种色相间循环切换。"
+			"description": "重复网格，墨水在句子边界处循环六种色调"
 		},
 		"8x8u-bw": {
-			"description": "方形单元格，单次绘制行，黑色字迹。"
+			"description": "方形单元格，单次打印行，黑色墨水"
 		},
 		"8x8u-sent": {
-			"description": "方形单元格，按句子切换色相字迹。"
+			"description": "方形单元格，使用句子色调墨水"
 		},
 		"auto": {
-			"description": "选择针对当前模型调优的布局，未匹配时回退到所属提供方家族。"
+			"description": "为当前模型挑选调优过的形态，回退到其提供方系列"
 		},
 		"cjk16-bw": {
-			"description": "加宽行距的 16px 宽单元格。每个宽字符占一个单元格。"
+			"description": "16px 宽的单元格，额外行距。每个宽字符占用一个单元格"
 		},
 		"doc-8on16-bw": {
-			"description": "按词换行的双栏 8x16 单元格，黑色字迹。"
+			"description": "两列自动换行的 8x16 单元格，黑色墨水"
 		},
 		"doc-8on16-sent": {
-			"description": "双栏文档布局，按句子切换色相字迹。"
+			"description": "双栏文档布局，使用句子色调墨水"
 		},
 		"doc-8on16-sent-dim": {
-			"description": "双栏文档布局，按句子切换色相字迹，虚词淡化为灰色。"
+			"description": "双栏文档布局，句子色调墨水，功能词以灰色弱化"
 		}
 	},
 	"snapcompact.systemPrompt": {
 		"agents-md": {
-			"description": "仅在能节省 token 时，将已加载的上下文文件指令转为图像。"
+			"description": "仅当能节省 token 时，才将已加载的上下文文件指令移到图像中。"
 		},
 		"all": {
-			"description": "在能节省 token 时，将完整系统提示词转为图像。"
+			"description": "仅在能节省 token 时，将完整系统提示词移到图像中。"
 		},
 		"none": {
-			"description": "将系统提示词保持为纯文本。"
+			"description": "将系统提示词保留为文本。"
 		}
 	},
 	"spelling.autocomplete": {
-		"apple": {
-			"description": "使用 macOS 系统词典补全"
-		},
 		"auto": {
 			"description": "N-gram（无需下载）"
 		},
 		"ngram": {
-			"description": "从提示词历史中学习你的常用词汇"
+			"description": "从提示词历史中学习你的词汇"
 		},
 		"off": {
-			"description": "不启用单词补全"
+			"description": "不进行单词补全"
 		},
 		"smollm": {
-			"description": "端侧小型语言模型与 N-gram 混合补全（首次使用时下载权重）"
+			"description": "与 N-gram 混合的小型端侧语言模型（首次使用时下载权重）"
 		}
 	},
 	"startup.changelogMode": {
 		"expanded": {
-			"description": "完整显示近期版本更新说明"
+			"description": "完整显示最近的发布说明"
 		},
 		"hidden": {
-			"description": "启动时不显示版本更新说明"
+			"description": "启动时不显示发布说明"
 		},
 		"summary": {
-			"description": "显示版本与变更条数，并附带 /changelog 提示"
+			"description": "显示版本发布与变更数量，并提示 /changelog"
 		}
 	},
 	"statusLine.contextLine": {
 		"annotated": {
-			"description": "在百分比基础上，于预压缩与自动压缩边界处显示刻度"
+			"description": "百分比，并在推测与自动压缩边界处加刻度"
 		},
 		"embedded": {
-			"description": "在带刻度线条中嵌入上下文百分比与窗口大小"
+			"description": "带标注的线条，上下文百分比与窗口嵌入在量规中"
 		},
 		"off": {
-			"description": "纯强调色线条，不反映上下文用量"
+			"description": "实心强调线，无上下文反馈"
 		},
 		"percentage": {
-			"description": "已用部分显示强调色，剩余部分暗淡显示"
+			"description": "已用部分以强调色显示，其余部分变暗"
 		}
 	},
 	"statusLine.preset": {
 		"ascii": {
-			"description": "不含特殊字符"
+			"description": "无特殊字符"
 		},
 		"compact": {
-			"description": "模型、Git、花费、上下文"
+			"description": "模型、git、费用、上下文"
 		},
 		"custom": {
-			"description": "用户自定义分段"
+			"description": "用户定义的分段"
 		},
 		"default": {
-			"description": "模型、路径、Git、上下文、token、花费"
+			"description": "模型、路径、git、上下文、令牌、费用"
 		},
 		"full": {
-			"description": "包含时间在内的全部字段"
+			"description": "所有分段，包括时间"
 		},
 		"minimal": {
-			"description": "仅显示路径与 Git"
+			"description": "仅路径和 git"
 		},
 		"nerd": {
-			"description": "最丰富信息并搭配 Nerd Font 图标"
+			"description": "使用 Nerd Font 图标的最大信息量"
 		}
 	},
 	"statusLine.separator": {
@@ -1325,7 +1316,7 @@
 			"description": "大于号"
 		},
 		"block": {
-			"description": "实心色块"
+			"description": "实心块"
 		},
 		"none": {
 			"description": "仅空格"
@@ -1340,29 +1331,29 @@
 			"description": "细箭头（Nerd Font）"
 		},
 		"slash": {
-			"description": "正斜线"
+			"description": "正斜杠"
 		}
 	},
 	"stt.submitTrigger": {
 		"never": {
-			"description": "从不自动提交；仅将听写内容插入并停留在编辑器中。"
+			"description": "从不自动提交；插入听写内容并停留在编辑器中。"
 		},
 		"release": {
-			"description": "松开按键时若语音内容达到 2 个词及以上则提交，避免误发。"
+			"description": "若口述内容包含 2 个及以上单词，则在松开时提交，以避免误发送。"
 		},
 		"release-complete": {
-			"description": "松开按键时若语音内容以句末标点（如 . ? ! 等）结尾则提交。"
+			"description": "若口述内容以句末标点（. ? ! 等）结尾，则在松开时提交。"
 		},
 		"say-submit": {
-			"description": "若语音内容以包含“submit”的词结尾则提交（提交前会去掉该词）。"
+			"description": "若口述内容以包含“submit”的单词结尾，则提交（提交前会去掉该单词）。"
 		}
 	},
 	"symbolPreset": {
 		"ascii": {
-			"description": "最高兼容性"
+			"description": "最大兼容性"
 		},
 		"nerd": {
-			"description": "需要 Nerd Font，或支持 Glyph Protocol 的终端（图标随协议内嵌传输）"
+			"description": "需要 Nerd Font，或 Glyph Protocol 终端（图标随带内数据提供）"
 		},
 		"unicode": {
 			"description": "标准符号（默认）"
@@ -1373,37 +1364,37 @@
 			"description": "从不拆分提示词"
 		},
 		"on": {
-			"description": "当提示词可拆分为独立子任务时，指示 Agent 并行委派执行"
+			"description": "当提示词可拆分为独立子任务时，告知 Agent 并行委派它们"
 		},
 		"suggest": {
-			"description": "判断每条提示词并报告拆分方案，但不自动执行"
+			"description": "判断每个提示词并报告拆分结果，但不据此行动"
 		}
 	},
 	"task.eager": {
 		"always": {
-			"description": "添加提示词引导，并在首轮附带委派提醒"
+			"description": "提示词指引加上首轮委派提醒"
 		},
 		"default": {
-			"description": "沿用所选模型的默认策略；部分模型需要明确要求委派"
+			"description": "使用所选模型的策略；部分模型需要明确的委派请求"
 		},
 		"preferred": {
-			"description": "向系统提示词添加委派引导"
+			"description": "向系统提示词添加委派指引"
 		}
 	},
 	"task.isolation.commits": {
 		"ai": {
-			"description": "根据差异由 AI 生成提交信息"
+			"description": "根据差异由 AI 生成提交消息"
 		},
 		"generic": {
-			"description": "固定提交信息"
+			"description": "静态提交消息"
 		}
 	},
 	"task.isolation.merge": {
 		"branch": {
-			"description": "按任务分别提交，并使用 --no-ff 合并"
+			"description": "每个任务单独提交，使用 --no-ff 合并"
 		},
 		"patch": {
-			"description": "合并差异并执行 git apply"
+			"description": "合并差异并使用 git apply"
 		}
 	},
 	"task.maxEffort": {
@@ -1414,10 +1405,10 @@
 			"description": "轻度推理（约 2k token）"
 		},
 		"max": {
-			"description": "模型支持的最高推理强度"
+			"description": "模型支持的最大推理强度"
 		},
 		"medium": {
-			"description": "中等推理（约 8k token）"
+			"description": "中度推理（约 8k token）"
 		},
 		"minimal": {
 			"description": "极简推理（约 1k token）"
@@ -1433,21 +1424,21 @@
 	},
 	"task.pendingJobs": {
 		"block": {
-			"description": "只要仍有任务运行就拒绝结束轮次：每次都会提醒 Subagent 等待任务完成或将其取消"
+			"description": "任何任务运行期间，拒绝每一次轮次结束：每次都会提醒 Subagent 等待其任务或取消它们"
 		},
 		"handoff": {
-			"description": "立即返回结果；其运行中的 bash 任务移交给父 Agent，父 Agent 会收到任务结果及列出这些任务的通知。eval 单元、子 Agent 及隔离运行的任务仍会阻塞 Subagent，直至其结束。"
+			"description": "立即返回结果；其正在运行的 bash 任务移交给父级，父级会收到它们的结果以及一条指明它们的通知。Eval 单元、子 Agent 以及隔离运行的任务仍会使 Subagent 等待，直到它们完成。"
 		}
 	},
 	"task.perCallModel": {
 		"eval": {
-			"description": "仅允许在 eval 的 agent() 和 workpool() 中指定 `model`"
+			"description": "仅在 eval agent() 和 workpool() 中接受 `model`"
 		},
 		"off": {
-			"description": "拒绝任务项及 eval 的 agent()/workpool() 中指定的 `model`"
+			"description": "拒绝任务项上的 `model` 以及 eval agent()/workpool()"
 		},
 		"on": {
-			"description": "允许在任务项及 eval 的 agent()/workpool() 中指定 `model`"
+			"description": "在任务项上以及 eval agent()/workpool() 中接受 `model`"
 		}
 	},
 	"task.softRequestBudget": {
@@ -1470,56 +1461,56 @@
 			"description": "确定性"
 		},
 		"1": {
-			"description": "最高多样性"
+			"description": "最大多样性"
 		},
 		"-1": {
 			"description": "使用提供方默认值"
 		},
 		"0.2": {
-			"description": "集中"
+			"description": "聚焦"
 		},
 		"0.5": {
 			"description": "均衡"
 		},
 		"0.7": {
-			"description": "有创造性"
+			"description": "创意"
 		}
 	},
 	"textVerbosity": {
 		"high": {
-			"description": "倾向详尽回复"
+			"description": "偏好详细回复"
 		},
 		"low": {
-			"description": "倾向简洁回复（默认）"
+			"description": "偏好简洁回复（默认）"
 		},
 		"medium": {
-			"description": "兼顾简洁与详尽"
+			"description": "平衡简洁与详细"
 		}
 	},
 	"tier.advisor": {
 		"auto": {
-			"description": "由提供方默认选择服务层（OpenAI 家族）"
+			"description": "提供方默认层级选择（OpenAI 系列）"
 		},
 		"default": {
-			"description": "标准优先级处理（OpenAI 家族）"
+			"description": "标准优先级处理（OpenAI 系列）"
 		},
 		"flex": {
-			"description": "弹性容量服务层（OpenAI / Google 家族）"
+			"description": "灵活容量层级（OpenAI/Google 系列）"
 		},
 		"inherit": {
-			"description": "跟随主 Agent 实时的逐家族服务层"
+			"description": "与主 Agent 各系列的实时层级保持一致"
 		},
 		"none": {
 			"description": "标准处理"
 		},
 		"priority": {
-			"description": "对派生模型所属的全部受支持家族启用优先服务层"
+			"description": "对派生模型所支持的每个系列都启用优先级"
 		},
 		"scale": {
-			"description": "使用 Scale Tier 额度（OpenAI 家族）"
+			"description": "Scale Tier 额度（OpenAI 系列）"
 		},
 		"ultrafast": {
-			"description": "极速服务（OpenAI 家族，可用时生效）"
+			"description": "超快响应服务（OpenAI 系列，可用时）"
 		}
 	},
 	"tier.anthropic": {
@@ -1527,7 +1518,7 @@
 			"description": "标准处理"
 		},
 		"priority": {
-			"description": "在受支持的直连 Claude 模型上启用快速模式（`speed: \"fast\"`）；在 Bedrock / Vertex 上忽略"
+			"description": "在受支持的直连 Claude 模型上启用快速模式（`speed: \"fast\"`）；在 Bedrock/Vertex 上忽略"
 		}
 	},
 	"tier.devin": {
@@ -1535,86 +1526,86 @@
 			"description": "标准通道"
 		},
 		"priority": {
-			"description": "模型支持时使用快速通道（`-fast` / `-priority` / `-lightning`）"
+			"description": "在模型具备时使用快速通道（`-fast`/`-priority`/`-lightning`）"
 		}
 	},
 	"tier.google": {
 		"flex": {
-			"description": "成本更低、延迟更高（Gemini API 与 Vertex）"
+			"description": "更低成本、更高延迟（Gemini API + Vertex）"
 		},
 		"none": {
 			"description": "标准处理"
 		},
 		"priority": {
-			"description": "更快、可靠性更高（Gemini API 与 Vertex）"
+			"description": "更快、更高可靠性（Gemini API + Vertex）"
 		}
 	},
 	"tier.openai": {
 		"auto": {
-			"description": "由提供方默认选择服务层"
+			"description": "提供方默认层级选择"
 		},
 		"default": {
-			"description": "标准优先级处理"
+			"description": "标准优先处理"
 		},
 		"flex": {
-			"description": "可用时成本更低、延迟更高"
+			"description": "更低成本、更高延迟（可用时）"
 		},
 		"none": {
 			"description": "省略 service_tier（标准处理）"
 		},
 		"priority": {
-			"description": "更快、成本更高（高级请求）"
+			"description": "更快、更高成本（高级请求）"
 		},
 		"scale": {
-			"description": "可用时使用 Scale Tier 额度"
+			"description": "Scale Tier 额度（可用时）"
 		},
 		"ultrafast": {
-			"description": "最低延迟服务；需 OpenAI API 预览权限，或支持该能力的 Codex 与中继模型"
+			"description": "最低延迟服务；OpenAI API 预览访问，或声明支持该能力的 Codex 与中继模型"
 		}
 	},
 	"tier.subagent": {
 		"auto": {
-			"description": "由提供方默认选择服务层（OpenAI 家族）"
+			"description": "提供方默认层级选择（OpenAI 系列）"
 		},
 		"default": {
-			"description": "标准优先级处理（OpenAI 家族）"
+			"description": "标准优先处理（OpenAI 系列）"
 		},
 		"flex": {
-			"description": "弹性容量服务层（OpenAI / Google 家族）"
+			"description": "弹性容量层级（OpenAI/Google 系列）"
 		},
 		"inherit": {
-			"description": "跟随主 Agent 实时的逐家族服务层"
+			"description": "与主 Agent 各系列的实时层级保持一致"
 		},
 		"none": {
 			"description": "标准处理"
 		},
 		"priority": {
-			"description": "对派生模型所属的全部受支持家族启用优先服务层"
+			"description": "在派生模型所有受支持的系列上启用优先处理"
 		},
 		"scale": {
-			"description": "使用 Scale Tier 额度（OpenAI 家族）"
+			"description": "Scale Tier 额度（OpenAI 系列）"
 		},
 		"ultrafast": {
-			"description": "极速服务（OpenAI 家族，可用时生效）"
+			"description": "超快服务（OpenAI 系列，可用时）"
 		}
 	},
 	"title.generator": {
 		"fork": {
-			"description": "在当前会话模型上派生一次旁路轮次：复用提示词缓存，并附带卡片图标（默认）"
+			"description": "在当前会话模型上对回复做一次旁路轮次：读取其提示词缓存，并加上卡片图标（默认）"
 		},
 		"tiny": {
-			"description": "仅使用 title 模型角色；生成无卡片的纯文本标题"
+			"description": "仅使用标题模型角色；纯标题，不带卡片"
 		}
 	},
 	"title.icons": {
 		"boring": {
-			"description": "纯文本标题：不含图标与短代码"
+			"description": "纯标题：不带图标或代码"
 		},
 		"emoji": {
-			"description": "始终显示表情符号"
+			"description": "始终使用 emoji"
 		},
 		"nf+emoji": {
-			"description": "在 Nerd Font 符号预设可渲染时显示 Nerd Font 字形，否则显示表情符号（默认）"
+			"description": "Nerd Font 符号预设能渲染时使用 Nerd Font 字形，否则使用 emoji（默认）"
 		}
 	},
 	"title.refreshAfterPrompts": {
@@ -1624,83 +1615,83 @@
 	},
 	"todo.eager": {
 		"always": {
-			"description": "首条消息时强制创建完整的待办列表"
+			"description": "在第一条消息时强制生成完整的待办列表"
 		},
 		"default": {
-			"description": "由模型自行决定；不自动创建待办列表"
+			"description": "由模型决定；不自动生成待办列表"
 		},
 		"preferred": {
-			"description": "首条消息时建议创建待办列表（仅提醒，不强制）"
+			"description": "在第一条消息时建议待办列表（提醒，非强制）"
 		}
 	},
 	"todo.midRunNudges": {
 		"backoff": {
-			"description": "按倍增间隔持续提醒：第 12、24、48、96 次编辑或命令后提醒，之后每 192 次提醒一次"
+			"description": "以倍增间隔持续催促：12、24、48、96 次之后，然后每 192 次编辑或命令"
 		},
 		"capped": {
-			"description": "每 12 次编辑或命令后提醒一次，在待办列表变动或你发送消息前最多提醒两次"
+			"description": "在 12 次编辑或命令后催促，最多两次，直到待办列表变化或你发送消息"
 		},
 		"off": {
-			"description": "运行中从不提醒"
+			"description": "运行中途从不催促"
 		}
 	},
 	"tools.agentCursorStyle": {
 		"raster": {
-			"description": "浅色箭头配深色描边"
+			"description": "浅色箭头配深色轮廓"
 		},
 		"umbra": {
-			"description": "深色箭头配浅色箭尖与亮色内边"
+			"description": "深色箭头配浅色尖端和明亮内缘"
 		}
 	},
 	"tools.approvalKeys": {
 		"default": {
-			"description": "按 Enter 选中高亮项；存在草稿时，按 Enter 发送草稿并拒绝待审批调用。"
+			"description": "Enter 采用高亮选项；有草稿时，Enter 发送草稿并拒绝待处理的调用。"
 		},
 		"strict": {
-			"description": "仅点击、批准键（Ctrl+Enter）与 Esc 可作答；Enter 不生效，方向键保留给编辑器使用。"
+			"description": "只有点击、批准键（Ctrl+Enter）和 Esc 可作答；Enter 不执行任何操作，方向键保留在编辑器中。"
 		}
 	},
 	"tools.approvalMode": {
 		"always-ask": {
-			"description": "自动批准只读工具；写入与执行类工具需确认。"
+			"description": "自动批准只读工具；写入和执行工具需要确认。"
 		},
 		"always-ask-cached": {
-			"description": "读写文件前均询问，并可按本会话或所有会话记住该文件或其所在文件夹；执行类工具需确认。"
+			"description": "读取或写入文件前询问，回答会记住该文件或其文件夹（仅本次会话或所有会话）；执行工具需要确认。"
 		},
 		"write": {
-			"description": "自动批准只读与写入工具；bash、eval、browser、task 等执行类工具需确认。"
+			"description": "自动批准只读和写入工具；bash、eval、browser 和 task 等执行工具需要确认。"
 		},
 		"yolo": {
-			"description": "自动批准读取、写入与执行类工具。用户策略仍可要求确认或拦截调用。"
+			"description": "自动批准读取、写入和执行工具。用户策略仍可要求确认或阻止调用。"
 		}
 	},
 	"tools.artifactHeadBytes": {
 		"0": {
-			"description": "禁用；仅保留尾部截断"
+			"description": "禁用；仅截断尾部"
 		},
 		"1": {
-			"description": "约 250 token"
+			"description": "~250 词元"
 		},
 		"5": {
-			"description": "约 1.25K token"
+			"description": "~1.25K 词元"
 		},
 		"10": {
-			"description": "约 2.5K token"
+			"description": "~2.5K 词元"
 		},
 		"20": {
-			"description": "默认；约 5K token"
+			"description": "默认；~5K 词元"
 		},
 		"50": {
-			"description": "约 12.5K token"
+			"description": "~12.5K 词元"
 		},
 		"100": {
-			"description": "约 25K token"
+			"description": "~25K 词元"
 		},
 		"200": {
-			"description": "约 50K token"
+			"description": "~50K 词元"
 		},
 		"2.5": {
-			"description": "约 625 token"
+			"description": "~625 词元"
 		}
 	},
 	"tools.artifactMaxBytes": {
@@ -1713,100 +1704,100 @@
 	},
 	"tools.artifactSpillThreshold": {
 		"1": {
-			"description": "约 250 token"
+			"description": "~250 个 token"
 		},
 		"5": {
-			"description": "约 1.25K token"
+			"description": "~1.25K 个 token"
 		},
 		"10": {
-			"description": "约 2.5K token"
+			"description": "~2.5K 个 token"
 		},
 		"20": {
-			"description": "约 5K token"
+			"description": "~5K 个 token"
 		},
 		"30": {
-			"description": "约 7.5K token"
+			"description": "~7.5K 个 token"
 		},
 		"50": {
-			"description": "默认；约 12.5K token"
+			"description": "默认；~12.5K 个 token"
 		},
 		"75": {
-			"description": "约 19K token"
+			"description": "~19K 个 token"
 		},
 		"100": {
-			"description": "约 25K token"
+			"description": "~25K 个 token"
 		},
 		"200": {
-			"description": "约 50K token"
+			"description": "~50K 个 token"
 		},
 		"500": {
-			"description": "约 125K token"
+			"description": "~125K 个 token"
 		},
 		"1000": {
-			"description": "约 250K token"
+			"description": "~250K 词元"
 		},
 		"2.5": {
-			"description": "约 625 token"
+			"description": "~625 个 token"
 		}
 	},
 	"tools.artifactTailBytes": {
 		"1": {
-			"description": "约 250 token"
+			"description": "~250 词元"
 		},
 		"5": {
-			"description": "约 1.25K token"
+			"description": "~1.25K 词元"
 		},
 		"10": {
-			"description": "约 2.5K token"
+			"description": "~2.5K 词元"
 		},
 		"20": {
-			"description": "默认；约 5K token"
+			"description": "默认；~5K 词元"
 		},
 		"50": {
-			"description": "约 12.5K token"
+			"description": "~12.5K 词元"
 		},
 		"100": {
-			"description": "约 25K token"
+			"description": "~25K 词元"
 		},
 		"200": {
-			"description": "约 50K token"
+			"description": "~50K 词元"
 		},
 		"2.5": {
-			"description": "约 625 token"
+			"description": "~625 词元"
 		}
 	},
 	"tools.artifactTailLines": {
 		"50": {
-			"description": "约 250 token"
+			"description": "~250 词元"
 		},
 		"100": {
-			"description": "约 500 token"
+			"description": "~500 词元"
 		},
 		"250": {
-			"description": "约 1.25K token"
+			"description": "~1.25K 词元"
 		},
 		"500": {
-			"description": "默认；约 2.5K token"
+			"description": "默认；~2.5K 词元"
 		},
 		"1000": {
-			"description": "约 5K token"
+			"description": "~5K 词元"
 		},
 		"2000": {
-			"description": "约 10K token"
+			"description": "~10K 词元"
 		},
 		"5000": {
-			"description": "约 25K token"
+			"description": "~25K 词元"
 		}
 	},
 	"tools.commandDocs": {
 		"builtins": {
-			"description": "内联内置命令帮助；MCP 与扩展命令帮助按需加载。"
+			"description": "内联内置帮助；MCP 与扩展帮助按需提供。"
 		},
 		"catalog": {
-			"description": "仅列出所有命令；按需运行 `--help`。"
+			"description": "列出所有命令；按需运行 `--help`。"
 		},
 		"inline": {
-			"description": "内联所有已挂载命令的帮助文档。"
+			"description": "为每个已挂载命令提供内联帮助。"
 		}
 	},
 	"tools.format": {
@@ -1814,7 +1805,7 @@
 			"description": "使用 Anthropic 风格的带内工具调用。"
 		},
 		"auto": {
-			"description": "默认使用原生工具调用，除非已知该模型不支持。"
+			"description": "除非已知模型不支持原生工具调用，否则使用原生工具调用。"
 		},
 		"deepseek": {
 			"description": "使用 DeepSeek 风格的带内工具调用。"
@@ -1841,7 +1832,7 @@
 			"description": "使用 MiniMax 自有方言。"
 		},
 		"native": {
-			"description": "使用提供方原生工具调用。"
+			"description": "使用提供方原生的工具调用。"
 		},
 		"qwen3": {
 			"description": "使用 Qwen3 自有方言。"
@@ -1852,7 +1843,7 @@
 	},
 	"tools.outputMaxColumns": {
 		"0": {
-			"description": "不限单行长度"
+			"description": "无单行上限"
 		},
 		"256": {
 			"description": "紧凑"
@@ -1866,10 +1857,10 @@
 	},
 	"topK": {
 		"1": {
-			"description": "贪心选取最高概率 token"
+			"description": "贪心选择最高 token"
 		},
 		"20": {
-			"description": "集中"
+			"description": "聚焦"
 		},
 		"40": {
 			"description": "均衡"
@@ -1883,16 +1874,16 @@
 	},
 	"topP": {
 		"1": {
-			"description": "不做核采样过滤"
+			"description": "不进行核采样过滤"
 		},
 		"-1": {
 			"description": "使用提供方默认值"
 		},
 		"0.1": {
-			"description": "高度集中"
+			"description": "高度聚焦"
 		},
 		"0.3": {
-			"description": "集中"
+			"description": "聚焦"
 		},
 		"0.5": {
 			"description": "均衡"
@@ -1903,49 +1894,49 @@
 	},
 	"ttsr.interruptMode": {
 		"always": {
-			"description": "在正文与工具调用流中均触发中断"
+			"description": "在正文与工具流上中断"
 		},
 		"never": {
-			"description": "从不中断；完成后再注入告警"
+			"description": "从不中断；完成后注入告警"
 		},
 		"prose-only": {
-			"description": "仅在回复/思考内容命中时中断"
+			"description": "仅在回复或思考匹配时中断"
 		},
 		"tool-only": {
-			"description": "仅在工具调用参数命中时中断"
+			"description": "仅在工具调用参数匹配时中断"
 		}
 	},
 	"ttsr.judge": {
 		"auto": {
-			"description": "仅当 judge 角色解析为原生 TypeSafe jev 模型时执行评判"
+			"description": "仅当判定角色解析为原生 TypeSafe jev 模型时才判定"
 		},
 		"off": {
-			"description": "从不评判；question 规则保持未激活"
+			"description": "从不判定；问题规则保持未激活"
 		},
 		"on": {
-			"description": "无论 judge 角色解析为哪个模型，始终执行评判"
+			"description": "始终判定，无论判定角色解析为哪个模型"
 		}
 	},
 	"tui.autoGraph": {
 		"always": {
-			"description": "使用内置启发式规则，将所有可识别为数值的表格绘制为图表"
+			"description": "把每个读起来像数值的表格绘制成图表，使用内置最佳猜测"
 		},
 		"auto": {
-			"description": "当 judge 角色解析为原生 TypeSafe jev 模型时使用“智能”，否则使用“总是”"
+			"description": "当评判角色解析为原生 TypeSafe jev 模型时使用智能，否则使用始终"
 		},
 		"off": {
-			"description": "保持表格原样，不绘制图表"
+			"description": "让表格保持为表格"
 		},
 		"smart": {
-			"description": "由 judge 模型优化每个图表：类型、列、行名与分组、刻度、优劣方向及标题"
+			"description": "评判模型会细化每张图表：类型、列、行名和分组、刻度、哪个方向更优，以及图表标题"
 		}
 	},
 	"tui.maxFps": {
 		"1": {
-			"description": "最低"
+			"description": "最小"
 		},
 		"4": {
-			"description": "低频安静，适合多窗格场景"
+			"description": "安静，适合多个窗格"
 		},
 		"30": {
 			"description": "默认"
@@ -1953,32 +1944,32 @@
 	},
 	"tui.motion": {
 		"full": {
-			"description": "各项动画按各自设置运行（默认）"
+			"description": "每项动画均采用各自设置项（默认）"
 		},
 		"none": {
-			"description": "加载动画与标题保持静态，关闭微光、闪烁/淡出以及启动与退出画面"
+			"description": "静态旋转加载指示器与标题，无微光，无闪烁或淡入淡出，无启动画面或退场画面"
 		},
 		"reduced": {
-			"description": "加载动画降为 250 ms，关闭微光、闪烁/淡出以及启动与退出画面"
+			"description": "旋转加载指示器 250 毫秒，无微光，无闪烁或淡入淡出，无启动画面或退场画面"
 		}
 	},
 	"tui.resizeScrollback": {
 		"append": {
-			"description": "保留原有历史记录，并在其下方按新宽度重放对话记录"
+			"description": "在保留的历史记录下方以新宽度重放对话记录"
 		},
 		"preserve": {
 			"description": "仅重绘视口，历史记录保持按旧宽度换行"
 		},
 		"rebuild": {
-			"description": "清空终端全部回滚历史，再按当前宽度重放一份对话记录"
+			"description": "清空所有终端回滚，然后以当前宽度重放一份对话记录"
 		}
 	},
 	"tui.screen": {
 		"fullscreen": {
-			"description": "使用备用屏幕，输入区固定在底部，对话记录在 omp 内滚动"
+			"description": "备用屏幕，输入区固定在底部，对话记录在 omp 中滚动"
 		},
 		"inline": {
-			"description": "绘制在 shell 提示符下方；固定后的输出进入终端回滚区"
+			"description": "绘制在 shell 提示符下方；稳定后的输出进入终端回滚缓冲区"
 		}
 	},
 	"tui.spinnerInterval": {
@@ -1997,51 +1988,51 @@
 	},
 	"tui.titleSpinner": {
 		"braille": {
-			"description": "经典 ⠋⠙⠹ 盲文扫掠，位于标题旁偏上位置"
+			"description": "经典 ⠋⠙⠹ 扫动，位于标题旁的高处"
 		},
 		"centered": {
-			"description": "三点 ⠙⠸⢰⣠ 绕满整个字符格循环游走，与标题居中对齐（默认）"
+			"description": "三点 ⠙⠸⢰⣠ 绕整个单元格蛇形移动，并以标题为中心（默认）"
 		},
 		"dots": {
-			"description": "单个盲文圆点循环"
+			"description": "单个盲文点循环"
 		},
 		"line": {
-			"description": "ASCII 字符 - \\ | /，适用于不含盲文字形的字体"
+			"description": "ASCII - \\ | /，用于没有盲文覆盖的字体"
 		},
 		"pulse": {
-			"description": "月相从空到满 ○◑● 再还原循环"
+			"description": "月亮填充 ○◑●，再清空"
 		}
 	},
 	"tui.vimModeDisplay": {
 		"icon": {
-			"description": "每种模式显示单个紧凑图标字形"
+			"description": "每种模式显示单个紧凑字符"
 		},
 		"none": {
-			"description": "不显示模式；开启“Vim 显示命令”时仍会显示正在输入的命令"
+			"description": "不显示模式；正在输入的命令仍会在启用 Vim Show Command 时显示"
 		},
 		"text": {
-			"description": "完整模式名称——NORMAL、INSERT、VISUAL、V-LINE、REPLACE"
+			"description": "完整模式名 — NORMAL、INSERT、VISUAL、V-LINE、REPLACE"
 		}
 	},
 	"tui.vimStartMode": {
 		"insert": {
-			"description": "可直接输入；按 Escape 进入普通模式"
+			"description": "直接开始输入；按 Escape 进入普通模式"
 		},
 		"normal": {
-			"description": "以 Vim 命令模式启动；按 i、a、o 等键开始输入"
+			"description": "以 Vim 命令模式开始；按 i、a、o 等键输入"
 		}
 	},
 	"usage.refreshInterval": {
 		"off": {
-			"description": "从不在后台轮询用量端点"
+			"description": "绝不在后台轮询用量端点"
 		}
 	},
 	"wait.idleTimeout": {
 		"ladder": {
-			"description": "默认；先 5 秒，之后连续等待为 4 分钟"
+			"description": "默认；5 秒，然后连续 4 分钟"
 		},
 		"none": {
-			"description": "一直阻塞，直到任务或服务结束，或收到新消息"
+			"description": "阻塞直到任务或服务完成，或收到消息"
 		}
 	},
 	"worktree.onExit": {
@@ -2049,24 +2040,24 @@
 			"description": "退出时询问"
 		},
 		"force": {
-			"description": "不询问直接移除所有工作树，即使存在未提交改动。未提交改动、被 git 忽略的文件（如 `.env`）以及仅位于分离 HEAD 上的提交都会丢失；分支上的新提交会被保留"
+			"description": "不询问就移除每个工作树，即使有未提交的更改。未提交的工作、被 Git 忽略的文件（例如 `.env`）以及仅在分离 HEAD 上的提交会丢失；分支上的新提交会保留"
 		},
 		"keep": {
-			"description": "原地保留工作树"
+			"description": "保留工作树不动"
 		},
 		"remove": {
-			"description": "移除干净的工作树；有未提交改动或新提交时询问。被 git 忽略的文件（如 `.env`）也会一并删除"
+			"description": "移除干净的工作树；有未提交的更改或新提交时询问。被 Git 忽略的文件（例如 `.env`）也会被删除"
 		}
 	},
 	"worktree.onStart": {
 		"ask": {
-			"description": "会话启动时询问"
+			"description": "在会话开始时询问"
 		},
 		"create": {
-			"description": "始终在基于 `wt/*` 分支的新工作树中启动"
+			"description": "始终在新的工作树上开始，使用 `wt/*` 分支"
 		},
 		"off": {
-			"description": "在当前工作副本中启动"
+			"description": "从当前检出开始"
 		}
 	}
 }
