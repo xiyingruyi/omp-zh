@@ -20,6 +20,16 @@ on:
         type: boolean
         required: false
         default: false
+      retranslate_all:
+        description: "全量重翻全部词表并推送到隔离分支 exp/full-retranslate（不改 main）"
+        type: boolean
+        required: false
+        default: false
+      retranslate_resume:
+        description: "从 exp/full-retranslate 分支断点续翻剩余未译词条（不改 main）"
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: upstream-omp-auto-sync
@@ -51,9 +61,58 @@ jobs:
           TRANSLATE_MODEL: ${{ vars.TRANSLATE_MODEL }}
         run: bun scripts/sync-upstream.ts --check-api
 
+      - name: Full re-translate into isolated branch exp/full-retranslate
+        if: inputs.retranslate_all == true || inputs.retranslate_resume == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          TRANSLATE_API_BASE: ${{ vars.TRANSLATE_API_BASE }}
+          TRANSLATE_API_KEY: ${{ secrets.TRANSLATE_API_KEY }}
+          TRANSLATE_MODEL: ${{ vars.TRANSLATE_MODEL }}
+          IS_RESUME: ${{ inputs.retranslate_resume }}
+        run: |
+          set -euo pipefail
+          BRANCH="exp/full-retranslate"
+          if [ "$IS_RESUME" = "true" ] && git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            git fetch origin "$BRANCH"
+            git checkout -B "$BRANCH" "origin/$BRANCH"
+            MODE_FLAG="--retranslate-resume"
+          else
+            git checkout -B "$BRANCH"
+            MODE_FLAG="--retranslate-all"
+          fi
+
+          set +e
+          bun scripts/sync-upstream.ts "$MODE_FLAG" --summary-file /tmp/retranslate-summary.json
+          SYNC_RC=$?
+          bun scripts/build.ts
+          bun scripts/coverage.ts --allow-gaps | tee /tmp/coverage.txt
+          bun test
+          TEST_RC=$?
+          set -e
+
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            TRANSLATED=$(jq -r '.translated // 0' /tmp/retranslate-summary.json 2>/dev/null || echo 0)
+            TOTAL=$(jq -r '.totalPending // 0' /tmp/retranslate-summary.json 2>/dev/null || echo 0)
+            MODEL_USED=$(jq -r '.model // "LLM"' /tmp/retranslate-summary.json 2>/dev/null || echo "LLM")
+            git add -A
+            git commit -m "chore(exp): ${MODEL_USED} 全量重翻词表（本次完成 ${TRANSLATED}/${TOTAL} 条）"
+            git push -f origin "$BRANCH"
+          fi
+
+          echo "=== Re-translate Summary ==="
+          cat /tmp/retranslate-summary.json || true
+          echo "Compare URL: https://github.com/${{ github.repository }}/compare/main...${BRANCH}"
+          if [ "$SYNC_RC" -ne 0 ] || [ "$TEST_RC" -ne 0 ]; then
+            exit 1
+          fi
+
       - name: Check upstream release version
         id: ver
-        if: inputs.check_api != true
+        if: inputs.check_api != true && inputs.retranslate_all != true && inputs.retranslate_resume != true
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_VER: ${{ inputs.target_version }}

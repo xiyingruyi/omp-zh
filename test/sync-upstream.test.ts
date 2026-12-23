@@ -7,6 +7,8 @@ import {
 	buildTranslationPrompt,
 	collectPendingTranslations,
 	GEMINI_OPENAI_BASE,
+	isDailyQuotaError,
+	packTranslationBatches,
 	parseGlossaryMarkdown,
 	parseJsonTranslationResponse,
 	parseRetryDelayMs,
@@ -157,12 +159,25 @@ describe("sync-upstream 工具函数", () => {
 			TRANSLATE_MODEL: "qwen/qwen3.8-27b",
 		});
 		expect(groq.provider).toBe("openai-compat");
-		expect(groq.batchSize).toBe(4);
-		expect(groq.maxTokens).toBe(900);
+		expect(groq.batchSize).toBe(30);
+		expect(groq.maxTokens).toBe(950);
 
 		expect(parseRetryDelayMs("12", "", 3000)).toBe(12_500);
 		expect(parseRetryDelayMs(null, "Please try again in 4.2s.", 3000)).toBe(4700);
 		expect(parseRetryDelayMs(null, "no hint", 3000)).toBe(3000);
+		expect(isDailyQuotaError("Limit 100 on requests per day (RPD)")).toBe(true);
+		expect(isDailyQuotaError("Limit 1000 on output tokens per minute (OTPM)")).toBe(false);
+
+		const batches = packTranslationBatches(
+			[
+				{ id: "1", area: "groups", key: "a", source: "Short one", reason: "missing" },
+				{ id: "2", area: "groups", key: "b", source: "Short two", reason: "missing" },
+				{ id: "3", area: "settings", key: "c", source: "x".repeat(400), reason: "missing" },
+				{ id: "4", area: "settings", key: "d", source: "y".repeat(400), reason: "missing" },
+			],
+			{ maxItemsPerBatch: 10, maxOutputTokensPerBatch: 250 },
+		);
+		expect(batches.map(b => b.map(x => x.id))).toEqual([["1", "2", "3"], ["4"]]);
 
 		const ranked = rankGeminiFlashModels([
 			"models/gemini-2.0-flash",

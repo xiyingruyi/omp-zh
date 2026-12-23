@@ -244,6 +244,41 @@ export function parseRetryDelayMs(retryAfterHeader: string | null, errBody: stri
 	return fallbackMs;
 }
 
+/** 识别 429 错误是否属于每日额度耗尽（RPD / TPD），日限额耗尽时应立即中止并保留已完成进度。 */
+export function isDailyQuotaError(errBody: string): boolean {
+	return /\b(RPD|TPD)\b|per day/i.test(errBody);
+}
+
+/** 估算单条翻译在短键 JSON 输出中大约占用的输出 token 数。 */
+export function estimateItemOutputTokens(source: string): number {
+	return 6 + Math.ceil(source.length * 0.48);
+}
+
+/** 按预估输出 token 预算与单批条数上限动态装桶，在 Groq OTPM 限制下最大化单次请求利用率、节省 RPD。 */
+export function packTranslationBatches(
+	items: TranslationItem[],
+	options: { maxItemsPerBatch: number; maxOutputTokensPerBatch: number },
+): TranslationItem[][] {
+	const batches: TranslationItem[][] = [];
+	let current: TranslationItem[] = [];
+	let currentTokens = 0;
+	for (const item of items) {
+		const est = estimateItemOutputTokens(item.source);
+		if (
+			current.length > 0 &&
+			(current.length >= options.maxItemsPerBatch || currentTokens + est > options.maxOutputTokensPerBatch)
+		) {
+			batches.push(current);
+			current = [];
+			currentTokens = 0;
+		}
+		current.push(item);
+		currentTokens += est;
+	}
+	if (current.length > 0) batches.push(current);
+	return batches;
+}
+
 /** 按环境变量解析翻译后端配置（自定义 OpenAI 兼容 > Gemini > Index-Translate 免费回退）。 */
 export function resolveTranslationBackend(env: Record<string, string | undefined> = process.env): TranslationBackendConfig {
 	const envBatch = Number(env.TRANSLATE_BATCH_SIZE ?? env.INDEX_TRANSLATE_BATCH_SIZE ?? "");
@@ -258,8 +293,8 @@ export function resolveTranslationBackend(env: Record<string, string | undefined
 			apiBase: customBase,
 			apiKey: customKey || undefined,
 			model: customModel || "gpt-4o-mini",
-			batchSize: Number.isFinite(envBatch) && envBatch >= 1 ? Math.floor(envBatch) : isGroq ? 4 : DEFAULT_BATCH_SIZE,
-			maxTokens: Number.isFinite(envMaxTokens) && envMaxTokens >= 256 ? Math.floor(envMaxTokens) : isGroq ? 900 : 8192,
+			batchSize: Number.isFinite(envBatch) && envBatch >= 1 ? Math.floor(envBatch) : isGroq ? 30 : DEFAULT_BATCH_SIZE,
+			maxTokens: Number.isFinite(envMaxTokens) && envMaxTokens >= 256 ? Math.floor(envMaxTokens) : isGroq ? 950 : 8192,
 			explicitModel: Boolean(customModel),
 		};
 	}
@@ -386,18 +421,19 @@ class HttpApiError extends Error {
 		public readonly status: number,
 		message: string,
 		public readonly retryAfterMs?: number,
+		public readonly dailyQuotaExhausted = false,
 	) {
 		super(message);
 	}
 }
 
-/** 调用单次 OpenAI 兼容 Chat Completions 接口（带指数退避与 429 Retry-After 重试）。 */
+/** 调用单次 OpenAI 兼容 Chat Completions 接口（带指数退避与 429 Retry-After 重试；识别日限额立即中止）。 */
 async function callChatCompletionOnce(
 	prompt: string,
 	options: { provider: TranslationProvider; apiBase: string; apiKey?: string; model: string; maxTokens: number; maxRetries?: number },
 ): Promise<string> {
 	const url = `${options.apiBase.replace(/\/+$/, "")}/chat/completions`;
-	const maxRetries = options.maxRetries ?? 4;
+	const maxRetries = options.maxRetries ?? 6;
 	const headers: Record<string, string> = {
 		"Content-Type": "application/json",
 		"User-Agent": "omp-zh-sync/1.0",
@@ -428,9 +464,10 @@ async function callChatCompletionOnce(
 			});
 			if (!res.ok) {
 				const errBody = await res.text().catch(() => "");
-				const fallbackWait = res.status === 429 ? 3000 * Math.pow(2, attempt - 1) : 1500 * Math.pow(2, attempt - 1);
+				const dailyExhausted = res.status === 429 && isDailyQuotaError(errBody);
+				const fallbackWait = res.status === 429 ? Math.min(60_000, 5000 * attempt) : 1500 * Math.pow(2, attempt - 1);
 				const retryAfterMs = res.status === 429 ? parseRetryDelayMs(res.headers.get("retry-after"), errBody, fallbackWait) : undefined;
-				throw new HttpApiError(res.status, `HTTP ${res.status}: ${errBody.slice(0, 300)}`, retryAfterMs);
+				throw new HttpApiError(res.status, `HTTP ${res.status}: ${errBody.slice(0, 300)}`, retryAfterMs, dailyExhausted);
 			}
 			const json = (await res.json()) as {
 				choices?: Array<{ message?: { content?: string | null } }>;
@@ -442,7 +479,9 @@ async function callChatCompletionOnce(
 			return content;
 		} catch (error) {
 			lastError = error;
-			const nonRetryable = error instanceof HttpApiError && [400, 401, 403, 404].includes(error.status);
+			const nonRetryable =
+				error instanceof HttpApiError &&
+				([400, 401, 403, 404].includes(error.status) || error.dailyQuotaExhausted);
 			if (nonRetryable || attempt >= maxRetries) break;
 			const waitMs =
 				error instanceof HttpApiError && error.retryAfterMs !== undefined
@@ -483,7 +522,7 @@ async function callTranslationApi(prompt: string, config: TranslationBackendConf
 	throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
-/** 分批翻译，遇到单批解析失败自动二分降级直至单条重试。 */
+/** 分批翻译（使用短数字键节省输出 token），遇到单批解析失败自动二分降级；若命中每日限额直接向上抛出以保留已落盘进度。 */
 async function translateBatchWithFallback(
 	items: TranslationItem[],
 	glossary: Array<[string, string]>,
@@ -494,21 +533,27 @@ async function translateBatchWithFallback(
 	if (items.length === 0) return;
 	const batchObj: Record<string, string> = {};
 	const references: Record<string, TranslationReference> = {};
-	for (const item of items) {
-		batchObj[item.id] = item.source;
+	const shortKeys: string[] = [];
+	for (let idx = 0; idx < items.length; idx++) {
+		const item = items[idx];
+		const sk = String(idx);
+		shortKeys.push(sk);
+		batchObj[sk] = item.source;
 		if (item.previousSource && item.previousZh) {
-			references[item.id] = { previousSource: item.previousSource, previousZh: item.previousZh };
+			references[sk] = { previousSource: item.previousSource, previousZh: item.previousZh };
 		}
 	}
-	const keys = items.map(item => item.id);
 	const terms = selectGlossaryForBatch(batchObj, glossary);
 	const prompt = buildTranslationPrompt(batchObj, terms, Object.keys(references).length > 0 ? references : undefined);
 
 	try {
 		const raw = await callTranslationApi(prompt, config);
-		const parsed = parseJsonTranslationResponse(raw, keys);
-		for (const item of items) out.set(item.id, parsed[item.id]);
+		const parsed = parseJsonTranslationResponse(raw, shortKeys);
+		for (let idx = 0; idx < items.length; idx++) {
+			out.set(items[idx].id, parsed[shortKeys[idx]]);
+		}
 	} catch (error) {
+		if (error instanceof HttpApiError && error.dailyQuotaExhausted) throw error;
 		if (items.length === 1) {
 			failed.push({
 				id: items[0].id,
@@ -909,6 +954,8 @@ function parseCliArgs(argv: string[]) {
 	let dryRun = false;
 	let noTranslate = false;
 	let checkApi = false;
+	let retranslateAll = false;
+	let retranslateResume = false;
 	for (let i = 0; i < argv.length; i++) {
 		const arg = argv[i];
 		if (arg === "--omp-bin" && argv[i + 1]) ompBin = argv[++i];
@@ -918,8 +965,10 @@ function parseCliArgs(argv: string[]) {
 		else if (arg === "--dry-run") dryRun = true;
 		else if (arg === "--no-translate") noTranslate = true;
 		else if (arg === "--check-api") checkApi = true;
+		else if (arg === "--retranslate-all") retranslateAll = true;
+		else if (arg === "--retranslate-resume") retranslateResume = true;
 	}
-	return { ompBin, version, snapshotInput, summaryFile, dryRun, noTranslate, checkApi };
+	return { ompBin, version, snapshotInput, summaryFile, dryRun, noTranslate, checkApi, retranslateAll, retranslateResume };
 }
 
 /** 仅检测当前配置的翻译后端连通性与样例翻译质量（不读写仓库文件）。 */
@@ -979,6 +1028,80 @@ async function main() {
 	const prevSnapshot = prevEntry ? readJson<SnapshotData>(prevEntry.path, undefined as unknown as SnapshotData) : undefined;
 	const previousVersion = prevEntry?.version ?? "unknown";
 
+	// 全量重翻 / 断点续翻模式：直接基于当前最新快照重翻 5 个词表文件，每批落盘防丢进度
+	if (args.retranslateAll || args.retranslateResume) {
+		if (!prevSnapshot) throw new Error(`未在 ${scriptsDir} 下找到基线快照`);
+		const resetFiles = ["settings.json", "commands.json", "groups.json", "options.json", "setting-options.json"];
+		if (args.retranslateAll && !args.dryRun) {
+			for (const name of resetFiles) writeJson(join(CATALOG_DIR, name), {});
+			console.log(`已清空 ${resetFiles.join(", ")}，准备全量重翻 omp ${previousVersion} 词表…`);
+		} else if (args.retranslateResume) {
+			console.log(`断点续翻模式：基于 omp ${previousVersion} 快照继续补齐剩余未译词条…`);
+		}
+
+		const pending = collectPendingTranslations(undefined, prevSnapshot);
+		const byArea: Record<string, number> = {};
+		for (const item of pending) byArea[item.area] = (byArea[item.area] ?? 0) + 1;
+		let backend = await discoverGeminiModels(resolveTranslationBackend());
+		const targetOutBudget = Math.min(Math.floor(backend.maxTokens * 0.78), 2200);
+		const batches = packTranslationBatches(pending, {
+			maxItemsPerBatch: backend.batchSize,
+			maxOutputTokensPerBatch: targetOutBudget,
+		});
+		console.log(
+			`全量重翻计划：待译 ${pending.length} 条，按 ~${targetOutBudget} 输出 token/批 动态分为 ${batches.length} 批（模型：${backend.provider}/${backend.model}，max_tokens=${backend.maxTokens}）`,
+		);
+		console.log(`分布：${JSON.stringify(byArea)}`);
+
+		const translated = new Map<string, string>();
+		const failed: Array<{ id: string; source: string; error: string }> = [];
+		let stoppedByDailyQuota = false;
+
+		if (pending.length > 0 && !args.dryRun && !args.noTranslate) {
+			const glossaryPath = join(PACKAGE_ROOT, "docs/glossary.md");
+			const glossary = existsSync(glossaryPath) ? parseGlossaryMarkdown(readFileSync(glossaryPath, "utf8")) : [];
+			for (let idx = 0; idx < batches.length; idx++) {
+				const slice = batches[idx];
+				console.log(`  [${idx + 1}/${batches.length}] 翻译 ${slice.length} 条（已完成 ${translated.size}/${pending.length}）…`);
+				const batchOut = new Map<string, string>();
+				try {
+					await translateBatchWithFallback(slice, glossary, backend, batchOut, failed);
+				} catch (error) {
+					if (error instanceof HttpApiError && error.dailyQuotaExhausted) {
+						stoppedByDailyQuota = true;
+						console.warn(`命中每日限额（RPD/TPD），已保留前 ${translated.size} 条结果并优雅中止：${error.message}`);
+						break;
+					}
+					throw error;
+				}
+				if (batchOut.size > 0) {
+					for (const [k, v] of batchOut) translated.set(k, v);
+					applyTranslationsToCatalog(slice, batchOut);
+				}
+			}
+		}
+
+		const summary = {
+			previousVersion,
+			targetVersion: previousVersion,
+			model: backend.model,
+			translated: translated.size,
+			totalPending: pending.length,
+			batchesPlanned: batches.length,
+			stoppedByDailyQuota,
+			missingCount: pending.length,
+			changedCount: 0,
+			failed,
+			byArea,
+		};
+		if (args.summaryFile) writeJson(args.summaryFile, summary);
+		console.log(
+			`全量重翻结束：本次成功 ${translated.size}/${pending.length} 条，失败 ${failed.length} 条${stoppedByDailyQuota ? "（因命中每日限额中止，可次日用 --retranslate-resume 续跑）" : ""}`,
+		);
+		if (failed.length > 0 || stoppedByDailyQuota) process.exitCode = 1;
+		return;
+	}
+
 	let targetVersion = args.version;
 	if (!targetVersion && args.snapshotInput) {
 		const raw = readJson<SnapshotData>(args.snapshotInput, undefined as unknown as SnapshotData);
@@ -1026,15 +1149,20 @@ async function main() {
 	const failed: Array<{ id: string; source: string; error: string }> = [];
 	let backend = resolveTranslationBackend();
 
-	// 3. 调用翻译模型（Gemini 优先，未配置 GEMINI_API_KEY 时回退至 Index-Translate-35B-A3B）
+	// 3. 调用翻译模型（自定义 OpenAI 兼容 > Gemini > Index-Translate）
 	if (pending.length > 0 && !args.dryRun && !args.noTranslate) {
 		backend = await discoverGeminiModels(backend);
 		const glossaryPath = join(PACKAGE_ROOT, "docs/glossary.md");
 		const glossary = existsSync(glossaryPath) ? parseGlossaryMarkdown(readFileSync(glossaryPath, "utf8")) : [];
-		console.log(`调用 ${backend.provider}/${backend.model}（${backend.apiBase}），已加载术语 ${glossary.length} 条，每批 ${backend.batchSize} 条，max_tokens=${backend.maxTokens}…`);
-		for (let i = 0; i < pending.length; i += backend.batchSize) {
-			const slice = pending.slice(i, i + backend.batchSize);
-			console.log(`  翻译批次 ${Math.floor(i / backend.batchSize) + 1}/${Math.ceil(pending.length / backend.batchSize)}（${slice.length} 条）`);
+		const targetOutBudget = Math.min(Math.floor(backend.maxTokens * 0.78), 2200);
+		const batches = packTranslationBatches(pending, {
+			maxItemsPerBatch: backend.batchSize,
+			maxOutputTokensPerBatch: targetOutBudget,
+		});
+		console.log(`调用 ${backend.provider}/${backend.model}（${backend.apiBase}），已加载术语 ${glossary.length} 条，共 ${batches.length} 批，max_tokens=${backend.maxTokens}…`);
+		for (let i = 0; i < batches.length; i++) {
+			const slice = batches[i];
+			console.log(`  翻译批次 ${i + 1}/${batches.length}（${slice.length} 条）`);
 			await translateBatchWithFallback(slice, glossary, backend, translated, failed);
 		}
 		console.log(`翻译完成（实际模型：${backend.model}）：成功 ${translated.size} 条，失败 ${failed.length} 条`);
