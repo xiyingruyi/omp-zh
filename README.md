@@ -14,14 +14,17 @@
 # 安装
 omp plugin install github:xiyingruyi/omp-zh
 
-# 覆盖更新
+# 更新到最新提交（github: 插件不在 omp update --plugins / marketplace 范围内）
+omp plugin upgrade omp-zh
+
+# 强制覆盖重装（upgrade 未拉到新提交时使用）
 omp plugin install github:xiyingruyi/omp-zh --force
 
 # 卸载
 omp plugin uninstall omp-zh
 ```
 
-安装后重开 `omp` 即可生效。环境变量 `OMP_ZH=0/1` 可临时开关；状态保存在 `~/.omp/agent/omp-zh.json`（不改动 `config.yml`）。
+安装或更新后重开 `omp` 标签页即可生效。环境变量 `OMP_ZH=0/1` 可临时开关；状态保存在 `~/.omp/agent/omp-zh.json`（不改动 `config.yml`）。
 
 ## 命令
 
