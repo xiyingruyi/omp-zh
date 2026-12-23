@@ -60,7 +60,7 @@ bun test                  # 运行单元测试
 ```
 
 - 翻译术语规范见 [docs/glossary.md](docs/glossary.md)。
-- 升级 `omp` 后运行一次，新版本快照会自动写入 `~/.omp/agent/omp-zh-pending/`（或用 `bun scripts/extract.ts` 导出）；仓库同时配置了 GitHub Actions CI 与每日上游版本巡检。
+- 仓库配置了 GitHub Actions 自动同步（每 3 小时巡检 `can1357/oh-my-pi` 新版本，下载官方 Linux 二进制抽取快照，若有新增或变更文案则调用 Bilibili [Index-Translate-35B-A3B](https://github.com/bilibili/Index-Translate) 免费公共 API 按术语表自动翻译；100% 覆盖率与单元测试全过则直接推送 `main`，否则自动开 PR 供复核）。也可手动运行 `bun scripts/sync-upstream.ts`。
 
 ## License
 

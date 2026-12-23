@@ -135,7 +135,10 @@ export function normalizeShortcutGlyphs(text: string): string {
 		.replace(/⌃\s*/g, "Ctrl+")
 		.replace(/⌥\s*/g, "Alt+")
 		.replace(/⇧\s*/g, "Shift+")
-		.replace(/⌘\s*/g, "Cmd+");
+		.replace(/⌘\s*/g, "Cmd+")
+		.replace(/⇥/g, "Tab")
+		.replace(/⎋/g, "Esc")
+		.replace(/[↩⏎]/g, "Enter");
 }
 
 /** 从快照 JSON（或本次运行抓到的上游原始数据）统计条数与键集合。 */

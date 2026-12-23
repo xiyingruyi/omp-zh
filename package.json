@@ -18,7 +18,8 @@
     "extract": "bun scripts/extract.ts",
     "skeleton": "bun scripts/skeleton.ts",
     "coverage": "bun scripts/coverage.ts",
-    "build": "bun scripts/build.ts"
+    "build": "bun scripts/build.ts",
+    "sync": "bun scripts/sync-upstream.ts"
   },
   "files": [
     "dist",

@@ -211,6 +211,7 @@ describe("doctor 告警链路", () => {
 		expect(normalizeShortcutGlyphs("Switch model (same as \u{f0635} P)")).toBe("Switch model (same as Alt+P)");
 		expect(normalizeShortcutGlyphs("\u{f0312} accepts")).toBe("Tab accepts");
 		expect(normalizeShortcutGlyphs("Press ⌃C or ⌥P")).toBe("Press Ctrl+C or Alt+P");
+		expect(normalizeShortcutGlyphs("⎋ cancels, ⇧⇥ cycles, ↩ confirms")).toBe("Esc cancels, Shift+Tab cycles, Enter confirms");
 
 		resetSnapshotCache();
 		const diagnostics = new Diagnostics();

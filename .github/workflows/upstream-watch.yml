@@ -1,50 +1,129 @@
-name: Upstream OMP Watch
+name: Upstream OMP Auto-Sync
 
 on:
   schedule:
-    # 每天北京时间 09:30 检查一次 can1357/oh-my-pi 最新版本
-    - cron: "30 1 * * *"
+    # 每 3 小时巡检一次 can1357/oh-my-pi 最新 release，自动抽快照、翻译并发布
+    - cron: "0 */3 * * *"
   workflow_dispatch:
+    inputs:
+      target_version:
+        description: "指定同步的 omp 版本号（留空则取上游最新 release，如 19.8.11）"
+        required: false
+        default: ""
+      force:
+        description: "即使版本号相同也强制重新同步"
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: upstream-omp-auto-sync
+  cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
   issues: write
 
 jobs:
-  check-upstream:
-    name: Check can1357/oh-my-pi release
+  sync-upstream:
+    name: Auto-sync & translate upstream omp
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - uses: oven-sh/setup-bun@v2
-      - name: Compare local snapshot version with upstream latest release
+
+      - name: Check upstream release version
         id: ver
         env:
           GH_TOKEN: ${{ github.token }}
+          INPUT_VER: ${{ inputs.target_version }}
+          FORCE_SYNC: ${{ inputs.force }}
         run: |
           set -euo pipefail
           LOCAL_VER=$(ls scripts/snapshot-*.json | sed -E 's|.*snapshot-([0-9]+\.[0-9]+\.[0-9]+)\.json|\1|' | sort -V | tail -n 1)
-          UPSTREAM_TAG=$(gh api repos/can1357/oh-my-pi/releases/latest --jq .tag_name)
-          UPSTREAM_VER="${UPSTREAM_TAG#v}"
+          if [ -n "$INPUT_VER" ]; then
+            UPSTREAM_VER="${INPUT_VER#v}"
+            UPSTREAM_TAG="v${UPSTREAM_VER}"
+          else
+            UPSTREAM_TAG=$(gh api repos/can1357/oh-my-pi/releases/latest --jq .tag_name)
+            UPSTREAM_VER="${UPSTREAM_TAG#v}"
+          fi
           echo "local=$LOCAL_VER" >> "$GITHUB_OUTPUT"
           echo "upstream=$UPSTREAM_VER" >> "$GITHUB_OUTPUT"
           echo "tag=$UPSTREAM_TAG" >> "$GITHUB_OUTPUT"
-          if [ "$LOCAL_VER" = "$UPSTREAM_VER" ]; then
+
+          if [ "$FORCE_SYNC" = "true" ]; then
+            echo "needs_update=true" >> "$GITHUB_OUTPUT"
+            echo "Force sync enabled for $UPSTREAM_VER (local $LOCAL_VER)"
+          elif [ "$LOCAL_VER" = "$UPSTREAM_VER" ]; then
             echo "needs_update=false" >> "$GITHUB_OUTPUT"
             echo "Already aligned with upstream $UPSTREAM_VER"
           else
-            # 只有 upstream > local 才触发提醒
             HIGHEST=$(printf "%s\n%s\n" "$LOCAL_VER" "$UPSTREAM_VER" | sort -V | tail -n 1)
             if [ "$HIGHEST" = "$UPSTREAM_VER" ]; then
               echo "needs_update=true" >> "$GITHUB_OUTPUT"
               echo "Upstream $UPSTREAM_VER is newer than local $LOCAL_VER"
             else
               echo "needs_update=false" >> "$GITHUB_OUTPUT"
+              echo "Local $LOCAL_VER is ahead of upstream $UPSTREAM_VER"
             fi
           fi
 
-      - name: Create or update tracking issue
+      - name: Download omp Linux binary
         if: steps.ver.outputs.needs_update == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release download "$UPSTREAM_TAG" -R can1357/oh-my-pi -p "omp-linux-x64" -D /tmp --clobber
+          chmod +x /tmp/omp-linux-x64
+          /tmp/omp-linux-x64 --version
+
+      - name: Extract snapshot & translate via Index-Translate-35B-A3B
+        id: sync
+        if: steps.ver.outputs.needs_update == 'true'
+        env:
+          UPSTREAM_VER: ${{ steps.ver.outputs.upstream }}
+        run: |
+          set +e
+          bun scripts/sync-upstream.ts \
+            --omp-bin /tmp/omp-linux-x64 \
+            --version "$UPSTREAM_VER" \
+            --summary-file /tmp/sync-summary.json
+          SYNC_RC=$?
+          set -e
+          echo "sync_rc=$SYNC_RC" >> "$GITHUB_OUTPUT"
+
+      - name: Build, verify 100% coverage & run unit tests
+        id: verify
+        if: steps.ver.outputs.needs_update == 'true'
+        run: |
+          set +e
+          bun scripts/build.ts
+          BUILD_RC=$?
+          bun scripts/coverage.ts > /tmp/coverage.txt 2>&1
+          COV_RC=$?
+          cat /tmp/coverage.txt
+          bun test > /tmp/test.txt 2>&1
+          TEST_RC=$?
+          cat /tmp/test.txt
+          set -e
+          echo "build_rc=$BUILD_RC" >> "$GITHUB_OUTPUT"
+          echo "cov_rc=$COV_RC" >> "$GITHUB_OUTPUT"
+          echo "test_rc=$TEST_RC" >> "$GITHUB_OUTPUT"
+          if [ "$BUILD_RC" -eq 0 ] && [ "$COV_RC" -eq 0 ] && [ "$TEST_RC" -eq 0 ] && [ "${{ steps.sync.outputs.sync_rc }}" -eq 0 ]; then
+            echo "all_green=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "all_green=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit & push directly to main when 100% green
+        if: steps.ver.outputs.needs_update == 'true' && steps.verify.outputs.all_green == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           LOCAL_VER: ${{ steps.ver.outputs.local }}
@@ -52,23 +131,97 @@ jobs:
           UPSTREAM_TAG: ${{ steps.ver.outputs.tag }}
         run: |
           set -euo pipefail
-          TITLE="上游更新提醒：omp ${UPSTREAM_VER}（当前快照 ${LOCAL_VER}）"
-          EXISTING=$(gh issue list --state open --search "上游更新提醒：omp ${UPSTREAM_VER} in:title" --json number --jq '.[0].number // empty')
-          if [ -n "$EXISTING" ]; then
-            echo "Issue #$EXISTING already exists for $UPSTREAM_VER"
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No file changes to commit."
             exit 0
           fi
-          BODY=$(cat <<EOF
-          检测到上游 [can1357/oh-my-pi](https://github.com/can1357/oh-my-pi/releases/tag/${UPSTREAM_TAG}) 已发布新版本 **${UPSTREAM_VER}**，当前词表快照为 **${LOCAL_VER}**。
 
-          ### 升级步骤
-          1. 本机升级 \`omp\` 到 \`${UPSTREAM_VER}\` 并运行一次，待校准快照会自动落盘到 \`~/.omp/agent/omp-zh-pending/snapshot-${UPSTREAM_VER}.json\`（或运行 \`bun scripts/extract.ts\` 导出）。
-          2. 合并快照到 \`scripts/snapshot-${UPSTREAM_VER}.json\`，补齐新增/变更词条（\`catalog/settings.json\`、\`catalog/setting-options.json\`、\`catalog/options.json\`、\`catalog/commands.json\`）。
-          3. 运行校验与构建：
-             \`\`\`bash
-             bun scripts/build.ts && bun scripts/coverage.ts && bun test
-             \`\`\`
-          4. 推送后本机执行 \`omp plugin install github:xiyingruyi/omp-zh --force\` 更新。
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          TRANSLATED=$(jq -r '.translated // 0' /tmp/sync-summary.json 2>/dev/null || echo 0)
+          if [ "$TRANSLATED" -gt 0 ]; then
+            MSG="chore: 自动适配 omp ${UPSTREAM_VER}（Index-Translate-35B-A3B 翻译 ${TRANSLATED} 条）"
+          else
+            MSG="chore: 自动适配 omp ${UPSTREAM_VER}（文案无变更，同步快照与构建产物）"
+          fi
+
+          git add -A
+          git commit -m "$MSG"
+          git push origin HEAD:main
+          SHA=$(git rev-parse --short HEAD)
+
+          # 自动关闭对应的上游更新提醒 Issue（以及更早版本的提醒）
+          for NUM in $(gh issue list --state open --search "上游更新提醒：omp in:title" --json number --jq '.[].number'); do
+            gh issue close "$NUM" --comment "已由 GitHub Actions 自动完成 omp **${UPSTREAM_VER}** 适配（提交 \`${SHA}\`，通过 100% 词表覆盖率校验与全部单元测试）。本机执行 \`omp plugin install github:xiyingruyi/omp-zh --force\` 即可更新。"
+          done
+
+      - name: Open review PR & issue if gaps or errors remain
+        if: steps.ver.outputs.needs_update == 'true' && steps.verify.outputs.all_green != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOCAL_VER: ${{ steps.ver.outputs.local }}
+          UPSTREAM_VER: ${{ steps.ver.outputs.upstream }}
+          UPSTREAM_TAG: ${{ steps.ver.outputs.tag }}
+          SYNC_RC: ${{ steps.sync.outputs.sync_rc }}
+          BUILD_RC: ${{ steps.verify.outputs.build_rc }}
+          COV_RC: ${{ steps.verify.outputs.cov_rc }}
+          TEST_RC: ${{ steps.verify.outputs.test_rc }}
+        run: |
+          set -euo pipefail
+          BRANCH="auto-sync/omp-${UPSTREAM_VER}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ -n "$(git status --porcelain)" ]; then
+            git checkout -B "$BRANCH"
+            git add -A
+            git commit -m "chore(wip): 尝试自动适配 omp ${UPSTREAM_VER}（待人工补齐）"
+            git push -f origin "$BRANCH"
+          fi
+
+          SUMMARY_JSON=$(cat /tmp/sync-summary.json 2>/dev/null || echo '{}')
+          COVERAGE_OUT=$(cat /tmp/coverage.txt 2>/dev/null || echo '(无输出)')
+
+          PR_BODY=$(cat <<EOF
+          检测到上游 [can1357/oh-my-pi](https://github.com/can1357/oh-my-pi/releases/tag/${UPSTREAM_TAG}) 发布 **${UPSTREAM_VER}**（当前基线 **${LOCAL_VER}**）。
+
+          自动同步与 \`Index-Translate-35B-A3B\` 翻译已运行，但仍有缺口或校验未通过（可能包含需加入 \`scripts/proper-nouns.json\` 的新专名，或翻译接口临时异常），因此未直接推送到 \`main\`：
+
+          - sync exit code: \`${SYNC_RC}\`
+          - build exit code: \`${BUILD_RC}\`
+          - coverage exit code: \`${COV_RC}\`
+          - test exit code: \`${TEST_RC}\`
+
+          ### 同步摘要
+          \`\`\`json
+          ${SUMMARY_JSON}
+          \`\`\`
+
+          ### 覆盖率输出
+          \`\`\`
+          ${COVERAGE_OUT}
+          \`\`\`
           EOF
           )
-          gh issue create --title "$TITLE" --body "$BODY"
+
+          PR_TITLE="自动适配 omp ${UPSTREAM_VER}（待人工复核）"
+          COMPARE_URL="https://github.com/${{ github.repository }}/compare/main...${BRANCH}"
+          EXISTING_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty' 2>/dev/null || true)
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --title "$PR_TITLE" --body "$PR_BODY" || true
+            PR_URL=$(gh pr view "$EXISTING_PR" --json url --jq .url 2>/dev/null || echo "$COMPARE_URL")
+          elif git ls-remote --heads origin "$BRANCH" | grep -q "$BRANCH"; then
+            PR_URL=$(gh pr create --base main --head "$BRANCH" --title "$PR_TITLE" --body "$PR_BODY" 2>/dev/null || echo "$COMPARE_URL")
+          else
+            PR_URL="(未产生可提交变更)"
+          fi
+
+          ISSUE_TITLE="上游更新提醒：omp ${UPSTREAM_VER}（自动同步待复核）"
+          EXISTING_ISSUE=$(gh issue list --state open --search "上游更新提醒：omp ${UPSTREAM_VER} in:title" --json number --jq '.[0].number // empty')
+          ISSUE_BODY="自动同步未全部通过校验，已生成复核 PR：${PR_URL}"
+          if [ -n "$EXISTING_ISSUE" ]; then
+            gh issue comment "$EXISTING_ISSUE" --body "$ISSUE_BODY"
+          else
+            gh issue create --title "$ISSUE_TITLE" --body "$ISSUE_BODY"
+          fi
