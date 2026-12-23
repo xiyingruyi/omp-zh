@@ -1,13 +1,18 @@
 /**
- * 上游 omp 版本自动同步与翻译脚本（默认使用 Bilibili Index-Translate-35B-A3B 免费公共 API）。
+ * 上游 omp 版本自动同步与翻译脚本。
+ *
+ * 翻译后端优先级：
+ *  1. 自定义 OpenAI 兼容接口（`TRANSLATE_API_BASE` + `TRANSLATE_API_KEY` + `TRANSLATE_MODEL`）；
+ *  2. Google Gemini API（设置 `GEMINI_API_KEY`，直连官方 OpenAI 兼容端点，自动选择最新免费 Flash 模型，可用 `GEMINI_MODEL` 覆盖）；
+ *  3. 回退至 Bilibili Index-Translate-35B-A3B 免费公共 API（免 Key）。
  *
  * 用法：
- *   bun scripts/sync-upstream.ts [--omp-bin <path>] [--version <ver>] [--snapshot <path>] [--summary-file <path>] [--dry-run] [--no-translate]
+ *   bun scripts/sync-upstream.ts [--omp-bin <path>] [--version <ver>] [--snapshot <path>] [--summary-file <path>] [--dry-run] [--no-translate] [--check-api]
  *
  * 流程：
  *  1. 通过指定 omp 二进制无头加载探针，抓取最新上游清单（合并旧快照的 tabs.pages 与 uiStrings）；
- *  2. 对比旧快照与当前 catalog/，找出新增或英文原文变更的词条；
- *  3. 调用 Index-Translate-35B-A3B（按 docs/glossary.md 术语表与 JSON 约束）分批翻译；
+ *  2. 对比旧快照与当前 catalog/，找出新增或英文原文变更的词条（变更条目附带旧英文与旧译文参考）；
+ *  3. 调用翻译模型（按 docs/glossary.md 术语表与 JSON 约束）分批翻译；
  *  4. 写回 catalog/*.json、scripts/snapshot-<ver>.json，并同步更新 src/i18n/catalog.ts、package.json、README.md。
  */
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
@@ -16,9 +21,23 @@ import { join, resolve } from "node:path";
 import { normalizeShortcutGlyphs } from "../src/doctor";
 import { CATALOG_DIR, loadCatalog, PACKAGE_ROOT } from "../src/i18n/catalog";
 
+export const GEMINI_OPENAI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai";
+export const GEMINI_FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
 export const DEFAULT_API_BASE = process.env.INDEX_TRANSLATE_API_BASE ?? "https://index-translate.bilibili.com/v1";
 export const DEFAULT_MODEL = process.env.INDEX_TRANSLATE_MODEL ?? "Index-Translate-35B-A3B";
-const DEFAULT_BATCH_SIZE = Math.max(1, Number(process.env.INDEX_TRANSLATE_BATCH_SIZE ?? "20") || 20);
+const DEFAULT_BATCH_SIZE = Math.max(1, Number(process.env.TRANSLATE_BATCH_SIZE ?? process.env.INDEX_TRANSLATE_BATCH_SIZE ?? "20") || 20);
+
+export type TranslationProvider = "gemini" | "openai-compat" | "index-translate";
+
+export interface TranslationBackendConfig {
+	provider: TranslationProvider;
+	apiBase: string;
+	apiKey?: string;
+	model: string;
+	/** 未显式指定模型时，按优先级尝试的候选模型列表（主要供 Gemini 自动降级）。 */
+	candidateModels?: string[];
+	explicitModel: boolean;
+}
 
 export interface SnapshotOption {
 	value: string;
@@ -76,6 +95,15 @@ export interface TranslationItem {
 	subkey?: string;
 	source: string;
 	reason: "missing" | "changed";
+	/** 原文变更时的旧英文，供模型增量修订参考 */
+	previousSource?: string;
+	/** 原文变更时的旧译文，供模型保持术语与风格一致 */
+	previousZh?: string;
+}
+
+export interface TranslationReference {
+	previousSource: string;
+	previousZh: string;
 }
 
 export interface SyncSummary {
@@ -163,28 +191,135 @@ export function selectGlossaryForBatch(batch: Record<string, string>, glossary: 
 	return matched;
 }
 
-/** 构造符合 bilibili/Index-Translate 官方 instTrans 规范的 JSON 批量翻译 prompt。 */
-export function buildIndexTranslatePrompt(batch: Record<string, string>, glossaryTerms: string[]): string {
+/** 从 Gemini `/models` 返回的模型列表中筛选并按优先级排序适合翻译的 Flash 候选模型。 */
+export function rankGeminiFlashModels(modelIds: string[]): string[] {
+	const excluded = /embedding|imagen|veo|tts|audio|image|live|aqa|bisection|robotics|computer-use|customtools|deep-research|learnlm|gemma|thinking|vision/i;
+	const normalized = [...new Set(modelIds.map(id => id.replace(/^models\//, "").trim()).filter(Boolean))];
+	const candidates = normalized.filter(id => /^gemini-/i.test(id) && /flash/i.test(id) && !excluded.test(id));
+
+	const versionScore = (id: string): [number, number] => {
+		const m = /^gemini-(\d+)(?:\.(\d+))?/i.exec(id);
+		return m ? [Number(m[1]), Number(m[2] ?? 0)] : [0, 0];
+	};
+	const tierOf = (id: string): number => {
+		const isLite = /lite/i.test(id);
+		const isPreviewOrExp = /preview|exp|latest|-\d{3}$/i.test(id);
+		if (!isLite && !isPreviewOrExp) return 0; // 稳定版 Flash（首选）
+		if (!isLite && isPreviewOrExp) return 1; // Preview Flash
+		if (isLite && !isPreviewOrExp) return 2; // 稳定版 Flash-Lite
+		return 3;
+	};
+
+	return candidates.sort((a, b) => {
+		const ta = tierOf(a);
+		const tb = tierOf(b);
+		if (ta !== tb) return ta - tb;
+		const [ma, na] = versionScore(a);
+		const [mb, nb] = versionScore(b);
+		if (ma !== mb) return mb - ma;
+		if (na !== nb) return nb - na;
+		return a.localeCompare(b);
+	});
+}
+
+/** 按环境变量解析翻译后端配置（自定义 OpenAI 兼容 > Gemini > Index-Translate 免费回退）。 */
+export function resolveTranslationBackend(env: Record<string, string | undefined> = process.env): TranslationBackendConfig {
+	const customBase = env.TRANSLATE_API_BASE?.trim();
+	const customKey = env.TRANSLATE_API_KEY?.trim();
+	const customModel = env.TRANSLATE_MODEL?.trim();
+	if (customBase) {
+		return {
+			provider: "openai-compat",
+			apiBase: customBase,
+			apiKey: customKey || undefined,
+			model: customModel || "gpt-4o-mini",
+			explicitModel: Boolean(customModel),
+		};
+	}
+
+	const geminiKey = env.GEMINI_API_KEY?.trim();
+	if (geminiKey) {
+		const geminiBase = env.GEMINI_API_BASE?.trim() || GEMINI_OPENAI_BASE;
+		const geminiModel = env.GEMINI_MODEL?.trim() || customModel;
+		return {
+			provider: "gemini",
+			apiBase: geminiBase,
+			apiKey: geminiKey,
+			model: geminiModel || GEMINI_FALLBACK_MODELS[0],
+			candidateModels: geminiModel ? [geminiModel] : [...GEMINI_FALLBACK_MODELS],
+			explicitModel: Boolean(geminiModel),
+		};
+	}
+
+	return {
+		provider: "index-translate",
+		apiBase: env.INDEX_TRANSLATE_API_BASE?.trim() || DEFAULT_API_BASE,
+		model: env.INDEX_TRANSLATE_MODEL?.trim() || DEFAULT_MODEL,
+		explicitModel: true,
+	};
+}
+
+/** 动态查询 Gemini 账号可用的最新 Flash 模型列表，失败时保留内置兜底顺序。 */
+async function discoverGeminiModels(config: TranslationBackendConfig): Promise<TranslationBackendConfig> {
+	if (config.provider !== "gemini" || config.explicitModel || !config.apiKey) return config;
+	const url = `${config.apiBase.replace(/\/+$/, "")}/models`;
+	try {
+		const res = await fetch(url, {
+			headers: { Authorization: `Bearer ${config.apiKey}` },
+			signal: AbortSignal.timeout(15_000),
+		});
+		if (!res.ok) return config;
+		const json = (await res.json()) as { data?: Array<{ id?: unknown }> };
+		const ids = (json.data ?? []).map(item => (typeof item.id === "string" ? item.id : "")).filter(Boolean);
+		const ranked = rankGeminiFlashModels(ids);
+		if (ranked.length === 0) return config;
+		const merged = [...new Set([...ranked, ...GEMINI_FALLBACK_MODELS])];
+		return { ...config, model: merged[0], candidateModels: merged };
+	} catch {
+		return config;
+	}
+}
+
+/** 构造 JSON 批量翻译 prompt（兼容 Gemini / 通用 OpenAI 模型与 Index-Translate）。 */
+export function buildTranslationPrompt(
+	batch: Record<string, string>,
+	glossaryTerms: string[],
+	references?: Record<string, TranslationReference>,
+): string {
 	const constraints: string[] = [];
 	if (glossaryTerms.length > 0) {
 		constraints.push(`【硬性要求】专名/术语对照: ${glossaryTerms.join("、")}`);
 	}
 	constraints.push("【硬性要求】严格保留合法 JSON 语法格式，仅翻译 value 文本，key 必须完全原样保留");
-	constraints.push("【硬性要求】斜杠命令名（如 /compact）、配置键（如 bash.enabled）、路径、URL、反引号内代码、模型 ID、环境变量与占位符一律原样保留英文");
-	constraints.push("【注意】这是终端 AI 编程工具（omp）的简体中文界面文案，译文简洁专业；原文句末无句号则译文不加句号；中英文间留一个半角空格；引号用中文引号“”");
+	constraints.push("【硬性要求】斜杠命令名（如 /compact、/text-tools）、配置键（如 bash.enabled）、路径、URL、反引号内代码、模型 ID、环境变量与占位符一律原样保留英文");
+	constraints.push("【硬性要求】忠于英文语法结构（尤其注意省略 that 的定语从句，如 `tool calls a model writes as text` 意为“模型以文本写出的工具调用”），不要颠倒主语/宾语，也不要遗漏并列项（如 file、web page、image）");
+	constraints.push("【注意】这是终端 AI 编程工具（omp）的简体中文界面文案，译文简洁专业；原文句末无句号则译文不加句号；中英文间留一个半角空格；引号用中文引号“”；若原文几乎全为专名/API 常量且带英文括号说明（如 `Windows FSCTL_... (ReFS / Dev Drive)`），保持专名不变但将外层括号转为中文全角括号“（）”");
 
 	const reqLines = constraints.map((c, idx) => `${idx + 1}. ${c}`).join("\n");
 	const sourceJson = JSON.stringify(batch, null, 2);
 
+	const refEntries = references ? Object.entries(references) : [];
+	const refBlock =
+		refEntries.length > 0
+			? `\n\n【旧版参考（以下条目为原文微调，请在旧译文基础上增量修订，保留原有术语与中文标点风格）】\n${JSON.stringify(
+					Object.fromEntries(refEntries.map(([k, r]) => [k, { 旧英文: r.previousSource, 旧译文: r.previousZh }])),
+					null,
+					2,
+				)}`
+			: "";
+
 	return (
-		"请将以下英语文本翻译成中文，并且严格遵循所有约束要求。\n\n" +
+		"请将以下英语文本翻译成简体中文，并且严格遵循所有约束要求。\n\n" +
 		"【源文】\n" +
-		`${sourceJson}\n\n` +
+		`${sourceJson}${refBlock}\n\n` +
 		"【约束要求】\n" +
 		`${reqLines}\n\n` +
 		"请以相同的 JSON 格式输出翻译结果，key 保持不变，value 为对应译文。只输出 JSON，不要有任何额外说明。"
 	);
 }
+
+/** 兼容旧导出名。 */
+export const buildIndexTranslatePrompt = buildTranslationPrompt;
 
 /** 清洗模型返回并校验 JSON 键完整性。 */
 export function parseJsonTranslationResponse(raw: string, expectedKeys: string[]): Record<string, string> {
@@ -215,35 +350,58 @@ export function parseJsonTranslationResponse(raw: string, expectedKeys: string[]
 	return out;
 }
 
-/** 调用 Index-Translate OpenAI 兼容接口（带指数退避重试）。 */
-async function callIndexTranslate(
+class HttpApiError extends Error {
+	constructor(
+		public readonly status: number,
+		message: string,
+	) {
+		super(message);
+	}
+}
+
+/** 调用单次 OpenAI 兼容 Chat Completions 接口（带指数退避重试）。 */
+async function callChatCompletionOnce(
 	prompt: string,
-	options: { apiBase: string; model: string; maxRetries?: number },
+	options: { provider: TranslationProvider; apiBase: string; apiKey?: string; model: string; maxRetries?: number },
 ): Promise<string> {
 	const url = `${options.apiBase.replace(/\/+$/, "")}/chat/completions`;
 	const maxRetries = options.maxRetries ?? 3;
+	const headers: Record<string, string> = {
+		"Content-Type": "application/json",
+		"User-Agent": "omp-zh-sync/1.0",
+	};
+	if (options.apiKey) headers.Authorization = `Bearer ${options.apiKey}`;
+
+	const payload: Record<string, unknown> = {
+		model: options.model,
+		messages: [{ role: "user", content: prompt }],
+		temperature: 0,
+		max_tokens: options.provider === "index-translate" ? 4096 : 8192,
+		stream: false,
+	};
+	if (options.provider === "index-translate") {
+		payload.chat_template_kwargs = { enable_thinking: false };
+	} else {
+		payload.response_format = { type: "json_object" };
+	}
+
 	let lastError: unknown;
 	for (let attempt = 1; attempt <= maxRetries; attempt++) {
 		try {
 			const res = await fetch(url, {
 				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					"User-Agent": "Index-Translate-Client/1.0",
-				},
-				body: JSON.stringify({
-					model: options.model,
-					messages: [{ role: "user", content: prompt }],
-					temperature: 0,
-					max_tokens: 4096,
-					stream: false,
-					chat_template_kwargs: { enable_thinking: false },
-				}),
+				headers,
+				body: JSON.stringify(payload),
 				signal: AbortSignal.timeout(120_000),
 			});
 			if (!res.ok) {
 				const errBody = await res.text().catch(() => "");
-				throw new Error(`HTTP ${res.status}: ${errBody.slice(0, 300)}`);
+				const err = new HttpApiError(res.status, `HTTP ${res.status}: ${errBody.slice(0, 300)}`);
+				// 400 / 401 / 403 / 404 不必在同模型上重试
+				if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 404) {
+					throw err;
+				}
+				throw err;
 			}
 			const json = (await res.json()) as {
 				choices?: Array<{ message?: { content?: string | null } }>;
@@ -255,11 +413,38 @@ async function callIndexTranslate(
 			return content;
 		} catch (error) {
 			lastError = error;
-			if (attempt < maxRetries) {
-				const waitMs = 1500 * Math.pow(2, attempt - 1);
-				console.warn(`Index-Translate 请求失败（第 ${attempt}/${maxRetries} 次），${waitMs}ms 后重试：${error instanceof Error ? error.message : String(error)}`);
-				await Bun.sleep(waitMs);
-			}
+			const nonRetryable = error instanceof HttpApiError && [400, 401, 403, 404].includes(error.status);
+			if (nonRetryable || attempt >= maxRetries) break;
+			const waitMs = 1500 * Math.pow(2, attempt - 1);
+			console.warn(`${options.provider}/${options.model} 请求失败（第 ${attempt}/${maxRetries} 次），${waitMs}ms 后重试：${error instanceof Error ? error.message : String(error)}`);
+			await Bun.sleep(waitMs);
+		}
+	}
+	throw lastError instanceof Error ? lastError : new Error(String(lastError));
+}
+
+/** 调用翻译接口；若配置了候选模型列表（如 Gemini 自动探测）且当前模型 404/429/不可用，自动切换到下一个候选模型。 */
+async function callTranslationApi(prompt: string, config: TranslationBackendConfig): Promise<string> {
+	const models = config.candidateModels && config.candidateModels.length > 0 ? config.candidateModels : [config.model];
+	let lastError: unknown;
+	for (let i = 0; i < models.length; i++) {
+		const model = models[i];
+		try {
+			const content = await callChatCompletionOnce(prompt, {
+				provider: config.provider,
+				apiBase: config.apiBase,
+				apiKey: config.apiKey,
+				model,
+			});
+			// 记录最终实际跑通的模型，后续批次直接使用
+			config.model = model;
+			if (i > 0) config.candidateModels = models.slice(i);
+			return content;
+		} catch (error) {
+			lastError = error;
+			const isAuthError = error instanceof HttpApiError && (error.status === 401 || error.status === 403);
+			if (isAuthError || i >= models.length - 1) throw error;
+			console.warn(`模型 ${model} 不可用，切换下一候选模型 ${models[i + 1]}：${error instanceof Error ? error.message : String(error)}`);
 		}
 	}
 	throw lastError instanceof Error ? lastError : new Error(String(lastError));
@@ -269,19 +454,25 @@ async function callIndexTranslate(
 async function translateBatchWithFallback(
 	items: TranslationItem[],
 	glossary: Array<[string, string]>,
-	apiOptions: { apiBase: string; model: string },
+	config: TranslationBackendConfig,
 	out: Map<string, string>,
 	failed: Array<{ id: string; source: string; error: string }>,
 ): Promise<void> {
 	if (items.length === 0) return;
 	const batchObj: Record<string, string> = {};
-	for (const item of items) batchObj[item.id] = item.source;
+	const references: Record<string, TranslationReference> = {};
+	for (const item of items) {
+		batchObj[item.id] = item.source;
+		if (item.previousSource && item.previousZh) {
+			references[item.id] = { previousSource: item.previousSource, previousZh: item.previousZh };
+		}
+	}
 	const keys = items.map(item => item.id);
 	const terms = selectGlossaryForBatch(batchObj, glossary);
-	const prompt = buildIndexTranslatePrompt(batchObj, terms);
+	const prompt = buildTranslationPrompt(batchObj, terms, Object.keys(references).length > 0 ? references : undefined);
 
 	try {
-		const raw = await callIndexTranslate(prompt, apiOptions);
+		const raw = await callTranslationApi(prompt, config);
 		const parsed = parseJsonTranslationResponse(raw, keys);
 		for (const item of items) out.set(item.id, parsed[item.id]);
 	} catch (error) {
@@ -295,8 +486,8 @@ async function translateBatchWithFallback(
 		}
 		const mid = Math.ceil(items.length / 2);
 		console.warn(`批次（${items.length} 条）解析/调用失败，拆分为 ${mid} + ${items.length - mid} 重试：${error instanceof Error ? error.message : String(error)}`);
-		await translateBatchWithFallback(items.slice(0, mid), glossary, apiOptions, out, failed);
-		await translateBatchWithFallback(items.slice(mid), glossary, apiOptions, out, failed);
+		await translateBatchWithFallback(items.slice(0, mid), glossary, config, out, failed);
+		await translateBatchWithFallback(items.slice(mid), glossary, config, out, failed);
 	}
 }
 
@@ -439,6 +630,8 @@ export function collectPendingTranslations(
 					subkey: "label",
 					source: setting.label,
 					reason: missing ? "missing" : "changed",
+					previousSource: !missing ? prev?.label : undefined,
+					previousZh: !missing ? existing?.label : undefined,
 				});
 			}
 		}
@@ -452,6 +645,8 @@ export function collectPendingTranslations(
 					subkey: "description",
 					source: setting.description,
 					reason: missing ? "missing" : "changed",
+					previousSource: !missing ? prev?.description : undefined,
+					previousZh: !missing ? existing?.description : undefined,
 				});
 			}
 		}
@@ -462,13 +657,16 @@ export function collectPendingTranslations(
 		if (command.description && needsTranslation(command.description) && !kept("commands", command.name)) {
 			const existing = catalog.commands[command.name];
 			const missing = !existing || existing === command.description;
-			if (missing || changed(prevCommands.get(command.name), command.description)) {
+			const prevDesc = prevCommands.get(command.name);
+			if (missing || changed(prevDesc, command.description)) {
 				push({
 					id: `commands:${command.name}`,
 					area: "commands",
 					key: command.name,
 					source: command.description,
 					reason: missing ? "missing" : "changed",
+					previousSource: !missing ? prevDesc : undefined,
+					previousZh: !missing ? existing : undefined,
 				});
 			}
 		}
@@ -477,13 +675,16 @@ export function collectPendingTranslations(
 			if (!sub.description || !needsTranslation(sub.description) || kept("commands", key)) continue;
 			const existing = catalog.commands[key];
 			const missing = !existing || existing === sub.description;
-			if (missing || changed(prevCommands.get(key), sub.description)) {
+			const prevDesc = prevCommands.get(key);
+			if (missing || changed(prevDesc, sub.description)) {
 				push({
 					id: `commands:${key}`,
 					area: "commands",
 					key,
 					source: sub.description,
 					reason: missing ? "missing" : "changed",
+					previousSource: !missing ? prevDesc : undefined,
+					previousZh: !missing ? existing : undefined,
 				});
 			}
 		}
@@ -549,6 +750,8 @@ export function collectPendingTranslations(
 					subkey: val,
 					source: desc,
 					reason: missing ? "missing" : "changed",
+					previousSource: !missing ? prevDesc : undefined,
+					previousZh: !missing ? existing : undefined,
 				});
 			}
 		}
@@ -672,6 +875,7 @@ function parseCliArgs(argv: string[]) {
 	let summaryFile: string | undefined;
 	let dryRun = false;
 	let noTranslate = false;
+	let checkApi = false;
 	for (let i = 0; i < argv.length; i++) {
 		const arg = argv[i];
 		if (arg === "--omp-bin" && argv[i + 1]) ompBin = argv[++i];
@@ -680,12 +884,61 @@ function parseCliArgs(argv: string[]) {
 		else if (arg === "--summary-file" && argv[i + 1]) summaryFile = resolve(argv[++i]);
 		else if (arg === "--dry-run") dryRun = true;
 		else if (arg === "--no-translate") noTranslate = true;
+		else if (arg === "--check-api") checkApi = true;
 	}
-	return { ompBin, version, snapshotInput, summaryFile, dryRun, noTranslate };
+	return { ompBin, version, snapshotInput, summaryFile, dryRun, noTranslate, checkApi };
+}
+
+/** 仅检测当前配置的翻译后端连通性与样例翻译质量（不读写仓库文件）。 */
+async function runApiSmokeCheck(): Promise<void> {
+	const glossaryPath = join(PACKAGE_ROOT, "docs/glossary.md");
+	const glossary = existsSync(glossaryPath) ? parseGlossaryMarkdown(readFileSync(glossaryPath, "utf8")) : [];
+	const config = await discoverGeminiModels(resolveTranslationBackend());
+	console.log(`API 连通性检测：provider=${config.provider}, model=${config.model}, base=${config.apiBase}`);
+	if (config.candidateModels && config.candidateModels.length > 1) {
+		console.log(`候选模型顺序：${config.candidateModels.slice(0, 6).join(", ")}`);
+	}
+	const sampleItems: TranslationItem[] = [
+		{
+			id: "sample:nested-clause",
+			area: "settings",
+			key: "sample.nested",
+			subkey: "description",
+			source: "Run tool calls a model writes as text instead of calling the tool. Danger: a file, web page or image can get the model to write out a call.",
+			reason: "missing",
+		},
+		{
+			id: "sample:incremental-option",
+			area: "settingOptions",
+			key: "isolation.backend",
+			subkey: "block-clone",
+			source: "Windows FSCTL_DUPLICATE_EXTENTS_TO_FILE (ReFS / Dev Drive)",
+			reason: "changed",
+			previousSource: "Windows FSCTL_DUPLICATE_EXTENTS_TO_FILE (NTFS/ReFS)",
+			previousZh: "Windows FSCTL_DUPLICATE_EXTENTS_TO_FILE（NTFS/ReFS）",
+		},
+	];
+	const out = new Map<string, string>();
+	const failed: Array<{ id: string; source: string; error: string }> = [];
+	await translateBatchWithFallback(sampleItems, glossary, config, out, failed);
+	if (failed.length > 0) {
+		for (const f of failed) console.error(`检测失败 [${f.id}]: ${f.error}`);
+		process.exitCode = 1;
+		return;
+	}
+	console.log(`检测通过（实际使用模型：${config.model}）：`);
+	for (const item of sampleItems) {
+		console.log(`  - ${item.id}: ${out.get(item.id)}`);
+	}
 }
 
 async function main() {
 	const args = parseCliArgs(process.argv.slice(2));
+	if (args.checkApi) {
+		await runApiSmokeCheck();
+		return;
+	}
+
 	const scriptsDir = join(PACKAGE_ROOT, "scripts");
 	const prevEntry = findLatestSnapshot(scriptsDir);
 	const prevSnapshot = prevEntry ? readJson<SnapshotData>(prevEntry.path, undefined as unknown as SnapshotData) : undefined;
@@ -736,18 +989,20 @@ async function main() {
 
 	const translated = new Map<string, string>();
 	const failed: Array<{ id: string; source: string; error: string }> = [];
+	let backend = resolveTranslationBackend();
 
-	// 3. 调用 Index-Translate-35B-A3B 翻译
+	// 3. 调用翻译模型（Gemini 优先，未配置 GEMINI_API_KEY 时回退至 Index-Translate-35B-A3B）
 	if (pending.length > 0 && !args.dryRun && !args.noTranslate) {
+		backend = await discoverGeminiModels(backend);
 		const glossaryPath = join(PACKAGE_ROOT, "docs/glossary.md");
 		const glossary = existsSync(glossaryPath) ? parseGlossaryMarkdown(readFileSync(glossaryPath, "utf8")) : [];
-		console.log(`调用 ${DEFAULT_MODEL}（${DEFAULT_API_BASE}），已加载术语 ${glossary.length} 条，每批 ${DEFAULT_BATCH_SIZE} 条…`);
+		console.log(`调用 ${backend.provider}/${backend.model}（${backend.apiBase}），已加载术语 ${glossary.length} 条，每批 ${DEFAULT_BATCH_SIZE} 条…`);
 		for (let i = 0; i < pending.length; i += DEFAULT_BATCH_SIZE) {
 			const slice = pending.slice(i, i + DEFAULT_BATCH_SIZE);
 			console.log(`  翻译批次 ${Math.floor(i / DEFAULT_BATCH_SIZE) + 1}/${Math.ceil(pending.length / DEFAULT_BATCH_SIZE)}（${slice.length} 条）`);
-			await translateBatchWithFallback(slice, glossary, { apiBase: DEFAULT_API_BASE, model: DEFAULT_MODEL }, translated, failed);
+			await translateBatchWithFallback(slice, glossary, backend, translated, failed);
 		}
-		console.log(`翻译完成：成功 ${translated.size} 条，失败 ${failed.length} 条`);
+		console.log(`翻译完成（实际模型：${backend.model}）：成功 ${translated.size} 条，失败 ${failed.length} 条`);
 	}
 
 	if (!args.dryRun) {
@@ -765,7 +1020,7 @@ async function main() {
 	const summary: SyncSummary = {
 		previousVersion,
 		targetVersion,
-		model: DEFAULT_MODEL,
+		model: backend.model,
 		translated: translated.size,
 		missingCount,
 		changedCount,

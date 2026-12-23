@@ -32,6 +32,7 @@
 | commit | 提交 | |
 | diff | 差异 | |
 | patch | 补丁 | |
+| payload | 载荷 | 编辑/请求载荷 |
 | workspace | 工作区 | |
 | directory / dir | 目录 | |
 | path | 路径 | 路径值不译 |
@@ -41,7 +42,7 @@
 | warning | 告警 | 设置项 `ui.warning` |
 | option | 选项 | `ui.options[].value` 不译 |
 | group | 分组 | 设置面板分组标题 |
-| tab / page | 标签页 | 无注入面 |
+| tab | 标签页 | 设置面板标签页（`web page` 译“网页”） |
 | browser relay | 浏览器中继 | 浏览器名（Chrome / Chromium / Brave / Helium）不译 |
 | Spotlight / Shake / Smolscan / Snapcompact | 原样 | 压缩方法名不译 |
 | overlay | 浮层 | |

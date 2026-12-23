@@ -7,11 +7,16 @@ on:
   workflow_dispatch:
     inputs:
       target_version:
-        description: "指定同步的 omp 版本号（留空则取上游最新 release，如 19.8.11）"
+        description: "指定同步的 omp 版本号（留空则取上游最新 release，如 19.8.12）"
         required: false
         default: ""
       force:
         description: "即使版本号相同也强制重新同步"
+        type: boolean
+        required: false
+        default: false
+      check_api:
+        description: "仅测试翻译后端连通性与样例翻译质量（不改动仓库）"
         type: boolean
         required: false
         default: false
@@ -36,8 +41,19 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
 
+      - name: Smoke-test translation API only
+        if: inputs.check_api == true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          TRANSLATE_API_BASE: ${{ vars.TRANSLATE_API_BASE }}
+          TRANSLATE_API_KEY: ${{ secrets.TRANSLATE_API_KEY }}
+          TRANSLATE_MODEL: ${{ vars.TRANSLATE_MODEL }}
+        run: bun scripts/sync-upstream.ts --check-api
+
       - name: Check upstream release version
         id: ver
+        if: inputs.check_api != true
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_VER: ${{ inputs.target_version }}
@@ -84,11 +100,16 @@ jobs:
           chmod +x /tmp/omp-linux-x64
           /tmp/omp-linux-x64 --version
 
-      - name: Extract snapshot & translate via Index-Translate-35B-A3B
+      - name: Extract snapshot & translate upstream changes
         id: sync
         if: steps.ver.outputs.needs_update == 'true'
         env:
           UPSTREAM_VER: ${{ steps.ver.outputs.upstream }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          TRANSLATE_API_BASE: ${{ vars.TRANSLATE_API_BASE }}
+          TRANSLATE_API_KEY: ${{ secrets.TRANSLATE_API_KEY }}
+          TRANSLATE_MODEL: ${{ vars.TRANSLATE_MODEL }}
         run: |
           set +e
           bun scripts/sync-upstream.ts \
@@ -140,8 +161,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           TRANSLATED=$(jq -r '.translated // 0' /tmp/sync-summary.json 2>/dev/null || echo 0)
+          MODEL_USED=$(jq -r '.model // "LLM"' /tmp/sync-summary.json 2>/dev/null || echo "LLM")
           if [ "$TRANSLATED" -gt 0 ]; then
-            MSG="chore: 自动适配 omp ${UPSTREAM_VER}（Index-Translate-35B-A3B 翻译 ${TRANSLATED} 条）"
+            MSG="chore: 自动适配 omp ${UPSTREAM_VER}（${MODEL_USED} 翻译 ${TRANSLATED} 条）"
           else
             MSG="chore: 自动适配 omp ${UPSTREAM_VER}（文案无变更，同步快照与构建产物）"
           fi
@@ -183,10 +205,11 @@ jobs:
           SUMMARY_JSON=$(cat /tmp/sync-summary.json 2>/dev/null || echo '{}')
           COVERAGE_OUT=$(cat /tmp/coverage.txt 2>/dev/null || echo '(无输出)')
 
+          MODEL_USED=$(jq -r '.model // "LLM"' /tmp/sync-summary.json 2>/dev/null || echo "LLM")
           PR_BODY=$(cat <<EOF
           检测到上游 [can1357/oh-my-pi](https://github.com/can1357/oh-my-pi/releases/tag/${UPSTREAM_TAG}) 发布 **${UPSTREAM_VER}**（当前基线 **${LOCAL_VER}**）。
 
-          自动同步与 \`Index-Translate-35B-A3B\` 翻译已运行，但仍有缺口或校验未通过（可能包含需加入 \`scripts/proper-nouns.json\` 的新专名，或翻译接口临时异常），因此未直接推送到 \`main\`：
+          自动同步与 \`${MODEL_USED}\` 翻译已运行，但仍有缺口或校验未通过（可能包含需加入 \`scripts/proper-nouns.json\` 的新专名，或翻译接口临时异常），因此未直接推送到 \`main\`：
 
           - sync exit code: \`${SYNC_RC}\`
           - build exit code: \`${BUILD_RC}\`

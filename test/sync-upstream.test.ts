@@ -4,9 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
 	buildIndexTranslatePrompt,
+	buildTranslationPrompt,
 	collectPendingTranslations,
+	GEMINI_OPENAI_BASE,
 	parseGlossaryMarkdown,
 	parseJsonTranslationResponse,
+	rankGeminiFlashModels,
+	resolveTranslationBackend,
 	selectGlossaryForBatch,
 	type SnapshotData,
 } from "../scripts/sync-upstream";
@@ -116,5 +120,65 @@ describe("sync-upstream 工具函数", () => {
 			"settings:s.new::description:missing",
 			"settings:s.new::label:missing",
 		]);
+		const changedCmd = pending.find(p => p.id === "commands:cmd");
+		expect(changedCmd?.previousSource).toBe("Old command desc");
+		expect(changedCmd?.previousZh).toBe("命令说明");
+	});
+
+	test("按环境变量解析翻译后端优先级并排序 Gemini Flash 模型", () => {
+		const fallback = resolveTranslationBackend({});
+		expect(fallback.provider).toBe("index-translate");
+
+		const gemini = resolveTranslationBackend({ GEMINI_API_KEY: "test-key" });
+		expect(gemini.provider).toBe("gemini");
+		expect(gemini.apiBase).toBe(GEMINI_OPENAI_BASE);
+		expect(gemini.explicitModel).toBe(false);
+
+		const geminiCustom = resolveTranslationBackend({ GEMINI_API_KEY: "test-key", GEMINI_MODEL: "gemini-3.8-flash" });
+		expect(geminiCustom.provider).toBe("gemini");
+		expect(geminiCustom.model).toBe("gemini-3.8-flash");
+		expect(geminiCustom.explicitModel).toBe(true);
+
+		const compat = resolveTranslationBackend({
+			TRANSLATE_API_BASE: "https://openrouter.ai/api/v1",
+			TRANSLATE_API_KEY: "or-key",
+			TRANSLATE_MODEL: "openrouter/free",
+			GEMINI_API_KEY: "test-key",
+		});
+		expect(compat.provider).toBe("openai-compat");
+		expect(compat.model).toBe("openrouter/free");
+
+		const ranked = rankGeminiFlashModels([
+			"models/gemini-2.0-flash",
+			"models/gemini-2.5-flash-lite",
+			"models/gemini-2.5-flash",
+			"models/gemini-3-flash-preview",
+			"models/gemini-3.8-flash",
+			"models/gemini-2.5-flash-image",
+			"models/gemini-2.5-flash-tts",
+			"models/text-embedding-004",
+		]);
+		expect(ranked).toEqual([
+			"gemini-3.8-flash",
+			"gemini-2.5-flash",
+			"gemini-2.0-flash",
+			"gemini-3-flash-preview",
+			"gemini-2.5-flash-lite",
+		]);
+	});
+
+	test("原文微调项在 prompt 中附带旧版英文与旧译文参考", () => {
+		const prompt = buildTranslationPrompt(
+			{ "opt.block": "Windows FSCTL_DUPLICATE_EXTENTS_TO_FILE (ReFS / Dev Drive)" },
+			[],
+			{
+				"opt.block": {
+					previousSource: "Windows FSCTL_DUPLICATE_EXTENTS_TO_FILE (NTFS/ReFS)",
+					previousZh: "Windows FSCTL_DUPLICATE_EXTENTS_TO_FILE（NTFS/ReFS）",
+				},
+			},
+		);
+		expect(prompt).toContain("【旧版参考");
+		expect(prompt).toContain("Windows FSCTL_DUPLICATE_EXTENTS_TO_FILE（NTFS/ReFS）");
 	});
 });

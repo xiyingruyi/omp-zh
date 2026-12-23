@@ -63,7 +63,7 @@ bun test                  # 运行单元测试
 ```
 
 - 翻译术语规范见 [docs/glossary.md](docs/glossary.md)。
-- 仓库配置了 GitHub Actions 自动同步（每 3 小时巡检 `can1357/oh-my-pi` 新版本，下载官方 Linux 二进制抽取快照，若有新增或变更文案则调用 Bilibili [Index-Translate-35B-A3B](https://github.com/bilibili/Index-Translate) 免费公共 API 按术语表自动翻译；100% 覆盖率与单元测试全过则直接推送 `main`，否则自动开 PR 供复核）。也可手动运行 `bun scripts/sync-upstream.ts`。
+- 仓库配置了 GitHub Actions 自动同步（每 3 小时巡检 `can1357/oh-my-pi` 新版本，下载官方 Linux 二进制抽取快照，若有新增或变更文案则优先调用 Google Gemini API（需配置 `GEMINI_API_KEY` Secret，自动选择最新免费 Flash 模型；未配置时回退至 Bilibili [Index-Translate-35B-A3B](https://github.com/bilibili/Index-Translate) 免费公共 API）按术语表与旧译文增量翻译；100% 覆盖率与单元测试全过则直接推送 `main`，否则自动开 PR 供复核）。也可手动运行 `bun scripts/sync-upstream.ts`。
 
 ## License
 
