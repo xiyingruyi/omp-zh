@@ -1,5 +1,6 @@
 {
 	"Advisor": "顾问",
+	"Agent": "Agent",
 	"Approvals": "审批",
 	"Auto-Learn": "自动学习",
 	"Available Tools": "可用工具",
@@ -55,6 +56,7 @@
 	"Startup & Updates": "启动与更新",
 	"Status Line": "状态行",
 	"Stream": "流式输出",
+	"Subagents": "Subagents",
 	"Theme": "主题",
 	"Thinking": "思考",
 	"Timeouts": "超时",
