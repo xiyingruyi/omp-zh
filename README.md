@@ -2,7 +2,7 @@
 
 > 个人自用项目，由 AI Agent 制作与维护，按个人使用节奏随 `omp` 版本更新，不保证长期维护或及时响应 Issue。
 
-[oh-my-pi](https://github.com/can1357/oh-my-pi)（`omp`）**19.8.9** 的简体中文汉化扩展，Fork 自 [Krimoire/omp-zh](https://github.com/Krimoire/omp-zh)。
+[oh-my-pi](https://github.com/can1357/oh-my-pi)（`omp`）**19.8.11** 的简体中文汉化扩展，Fork 自 [Krimoire/omp-zh](https://github.com/Krimoire/omp-zh)。
 
 纯插件运行，**只翻译界面展示元数据**（设置面板、选项标签与说明、斜杠命令与补全、`/wrapped` 卡片与扩展提示），不改官方二进制，不触碰 system prompt、工具定义、配置键名、选项值或模型输出，零网络请求。
 
@@ -34,13 +34,13 @@ omp plugin uninstall omp-zh
 | `/zh-cn doctor` | 自检宿主入口、词表覆盖与上游版本差异 |
 | `/zh-cn capture on\|off` | 收集未命中词表的界面文案到 `omp-zh-missing.log` |
 
-## 覆盖范围（omp 19.8.9）
+## 覆盖范围（omp 19.8.11）
 
 | 类别 | 覆盖率 | 说明 |
 |---|---|---|
 | 设置项（名称 + 说明） | 548 / 548（100%） | `catalog/settings.json` |
-| 选项标签 | 573 / 573（100%） | `catalog/options.json` |
-| 选项说明 | 598 / 598（100%） | `catalog/setting-options.json`（副本隔离，按 `id + value` 绑定） |
+| 选项标签 | 572 / 572（100%） | `catalog/options.json` |
+| 选项说明 | 597 / 597（100%） | `catalog/setting-options.json`（副本隔离，按 `id + value` 绑定） |
 | 设置分组 | 64 / 64（100%） | `catalog/groups.json`（预检 + 失败整批回滚） |
 | 命令与子命令 | 259 / 259（100%） | `catalog/commands.json` |
 | 界面文案 & `/wrapped` | 248 / 248（100%） | `catalog/ui.json` + `src/wrapped.ts` |

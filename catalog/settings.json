@@ -185,7 +185,7 @@
 	},
 	"btw.inject": {
 		"label": "/btw 引导注入",
-		"description": "当你向 /btw 要一条引导提示时，它会在 <inject> 标签里起草一条并在回答中高亮；Alt+I（app.btw.inject）把它发送到主会话"
+		"description": "当 /btw 收到针对主会话的可操作请求、修正或偏好设置时，提供一个在 <inject> 标签中的草案引导，可通过点击或 Alt+I (app.btw.inject) 发送"
 	},
 	"checkpoint.enabled": {
 		"label": "检查点/回退",
@@ -1257,7 +1257,7 @@
 	},
 	"providers.fireworksTier": {
 		"label": "Fireworks 服务层",
-		"description": "Fireworks 请求的服务路径。Priority 发送 `service_tier: \"priority\"`，在高峰时更可靠但更贵；Standard 不发送。Fast（`-fast`）模型忽略此项——Fast 是它自己的服务路径"
+		"description": "Fireworks 和 Fireworks Nexus 请求的“路径”。优先模式会发送 `service_tier: \"priority\"`，以便在流量高峰期间以更高的价格获得更高的可靠性；标准模式则省略该字段。Fast（-fast）、Ultrafast、Flex 以及没有优先通道的路由器模型会忽略此设置。"
 	},
 	"providers.geminiStreamToolArguments": {
 		"label": "Gemini 流式工具参数",

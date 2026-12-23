@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { type Catalog, emptyCatalog, parseKnownIssues } from "./engine";
 
 /** 随包发的快照只作校准基线；运行时按宿主版本另有 `snapshot-<版本>.json`。 */
-const SNAPSHOT_FILE_NAME = "snapshot-19.8.9.json";
+const SNAPSHOT_FILE_NAME = "snapshot-19.8.11.json";
 
 /**
  * 仓库根。
