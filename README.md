@@ -6,14 +6,23 @@
 
 ## 安装与更新
 
-需要 `omp >= 19.8.9`，安装或更新后重开 `omp` 生效（`OMP_ZH=0/1` 可临时开关）：
+需要 `omp >= 19.8.9`：
 
 ```bash
-omp plugin install github:xiyingruyi/omp-zh          # 安装
-omp plugin upgrade omp-zh                            # 更新
-omp plugin install github:xiyingruyi/omp-zh --force  # 强制重装
-omp plugin uninstall omp-zh                          # 卸载
+# 安装
+omp plugin install github:xiyingruyi/omp-zh
+
+# 更新到最新提交（github: 插件不在 omp update --plugins / marketplace 范围内）
+omp plugin upgrade omp-zh
+
+# 强制覆盖重装（upgrade 未拉到新提交时使用）
+omp plugin install github:xiyingruyi/omp-zh --force
+
+# 卸载
+omp plugin uninstall omp-zh
 ```
+
+安装或更新后重开 `omp` 标签页即可生效。环境变量 `OMP_ZH=0/1` 可临时开关；状态保存在 `~/.omp/agent/omp-zh.json`（不改动 `config.yml`）。
 
 ## 命令
 
