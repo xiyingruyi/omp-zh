@@ -670,7 +670,7 @@
 			"description": "检测到 ovnfs 时，隔离 Subagent 与 `/wt` 使用 ovnfs 检出；否则（以及其他工作树）由 PAL 选择最佳可用后端"
 		},
 		"block-clone": {
-			"description": "Windows FSCTL_DUPLICATE_EXTENTS_TO_FILE（NTFS/ReFS）"
+			"description": "Windows FSCTL_DUPLICATE_EXTENTS_TO_FILE（ReFS / Dev Drive）"
 		},
 		"btrfs": {
 			"description": "btrfs 子卷快照"

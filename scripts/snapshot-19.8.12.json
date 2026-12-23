@@ -1,13 +1,13 @@
 {
-	"ompVersion": "19.8.11",
-	"generatedAt": "2026-12-23T09:06:37.300Z",
+	"ompVersion": "19.8.12",
+	"generatedAt": "2026-12-23T18:39:01.542Z",
 	"source": "ci-probe",
 	"stats": {
-		"settings": 721,
+		"settings": 725,
 		"settingsWithUi": 548,
 		"optionsTotal": 904,
-		"commands": 95,
-		"subcommands": 164
+		"commands": 96,
+		"subcommands": 168
 	},
 	"settings": [
 		{
@@ -65,7 +65,7 @@
 				{
 					"value": "block-clone",
 					"label": "Block clone",
-					"description": "Windows FSCTL_DUPLICATE_EXTENTS_TO_FILE (NTFS/ReFS)"
+					"description": "Windows FSCTL_DUPLICATE_EXTENTS_TO_FILE (ReFS / Dev Drive)"
 				},
 				{
 					"value": "rcopy",
@@ -985,6 +985,15 @@
 			"options": null
 		},
 		{
+			"id": "plugins.doctor.loadExtensions",
+			"tab": null,
+			"group": null,
+			"label": null,
+			"description": null,
+			"warning": null,
+			"options": null
+		},
+		{
 			"id": "auth.broker.url",
 			"tab": null,
 			"group": null,
@@ -995,6 +1004,24 @@
 		},
 		{
 			"id": "auth.broker.token",
+			"tab": null,
+			"group": null,
+			"label": null,
+			"description": null,
+			"warning": null,
+			"options": null
+		},
+		{
+			"id": "auth.broker.extensions",
+			"tab": null,
+			"group": null,
+			"label": null,
+			"description": null,
+			"warning": null,
+			"options": null
+		},
+		{
+			"id": "auth.gateway.extensions",
 			"tab": null,
 			"group": null,
 			"label": null,
@@ -3874,11 +3901,20 @@
 			"options": null
 		},
 		{
+			"id": "tools.textToolCallModels",
+			"tab": null,
+			"group": null,
+			"label": null,
+			"description": null,
+			"warning": null,
+			"options": null
+		},
+		{
 			"id": "tools.textToolCalls",
 			"tab": "context",
 			"group": "Experimental",
-			"label": "Run Tool Calls Written As Text",
-			"description": "Recover tool calls a model writes as text instead of calling the tool: DeepSeek, Kimi K2 and Qwen-on-Ollama calls, tool calling for models without tool support (see Tool Calling Mode), and edit payloads written in a reply. Warning: this recovery is not sound. A call the model repeats from a file, a web page or an image cannot always be told from one it meant, and may run. Turn it off to have such calls reported as failed instead; only the models above are affected",
+			"label": "Dangerously Enable In-Band Text Tool Calls",
+			"description": "Run tool calls a model writes as text instead of calling the tool: DeepSeek, Kimi K2 and Qwen-on-Ollama calls, tool calling for models without tool support (see Tool Calling Mode), and edit payloads written in a reply. Danger: a file, web page or image can get the model to write out a call, and omp cannot tell it from one the model meant. Off, such calls are reported as failed and the first one asks whether to enable them for that model, unless it has made a regular tool call before; set this to false yourself to never be asked. /text-tools switches the current model. A call without the intent its tool asks for is refused even if this is on. Project settings cannot set this",
 			"warning": null,
 			"options": null
 		},
@@ -6783,7 +6819,7 @@
 			"tab": "files",
 			"group": "Editing",
 			"label": "Recover Inline Edit Payloads",
-			"description": "For models that write tool calls as text, run edit payloads the model writes as plain text by converting them into edit tool calls. Follows Run Tool Calls Written As Text, and shares its warning",
+			"description": "For models that write tool calls as text, run edit payloads the model writes as plain text by converting them into edit tool calls. Follows Dangerously Enable In-Band Text Tool Calls, and shares its warning",
 			"warning": null,
 			"options": null
 		},
@@ -11404,6 +11440,30 @@
 				{
 					"name": "status",
 					"description": "Show skill listing status"
+				}
+			]
+		},
+		{
+			"name": "text-tools",
+			"description": "Dangerously allow the current model to call tools by writing them as text (saved per model)",
+			"aliases": [],
+			"dynamicDescription": false,
+			"subcommands": [
+				{
+					"name": "on",
+					"description": "Dangerous: run calls this model writes as text, injected ones included"
+				},
+				{
+					"name": "off",
+					"description": "Refuse them without notices"
+				},
+				{
+					"name": "reset",
+					"description": "Forget what is saved for this model"
+				},
+				{
+					"name": "status",
+					"description": "Show whether they run"
 				}
 			]
 		},
