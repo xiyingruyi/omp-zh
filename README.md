@@ -50,7 +50,7 @@ omp plugin uninstall omp-zh
 
 ## 自动同步
 
-GitHub Actions 每 3 小时巡检上游新版本，由 Groq `qwen/qwen3.8-27b` 自动增量翻译并校验发布。
+GitHub Actions 每 30 分钟巡检上游新版本，由 Groq `qwen/qwen3.8-27b` 自动增量翻译并校验发布。
 
 ## License
 

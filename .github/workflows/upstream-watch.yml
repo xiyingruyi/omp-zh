@@ -2,8 +2,8 @@ name: Upstream OMP Auto-Sync
 
 on:
   schedule:
-    # 每 3 小时巡检一次 can1357/oh-my-pi 最新 release，自动抽快照、翻译并发布
-    - cron: "0 */3 * * *"
+    # 每 30 分钟错峰巡检一次 can1357/oh-my-pi 最新 release，避开整点 0 分调度高峰
+    - cron: "17,47 * * * *"
   workflow_dispatch:
     inputs:
       target_version:
