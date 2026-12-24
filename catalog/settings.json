@@ -1623,7 +1623,7 @@
 	},
 	"steeringTarget": {
 		"label": "引导目标",
-		"description": "Enter 在 Agent 工作时的行为：引导会将消息发送给 Agent；旁注会以 Agent 的口吻立即回复，每次运行使用一个侧边对话，并且只用必须由 Agent 处理的请求来引导 Agent"
+		"description": "Enter 在 Agent 工作时的行为：引导会将消息发送给 Agent；旁注会以 Agent 的口吻立即回复，每次运行使用一个侧边对话，并且只用必须由 Agent 处理的请求来引导 Agent（快速按两次 Enter 可直接发送给 Agent）"
 	},
 	"stream.redactPatterns": {
 		"label": "额外的脱敏模式",

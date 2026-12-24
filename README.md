@@ -2,7 +2,7 @@
 
 > 个人自用项目，由 AI Agent 制作与维护，按个人使用节奏随 `omp` 版本更新。
 
-[oh-my-pi](https://github.com/can1357/oh-my-pi)（`omp`）**19.8.12** 的简体中文汉化插件，Fork 自 [Krimoire/omp-zh](https://github.com/Krimoire/omp-zh)。仅翻译界面文案，不改官方二进制、配置键名、命令名或模型输出，运行时零网络请求。
+[oh-my-pi](https://github.com/can1357/oh-my-pi)（`omp`）**19.8.14** 的简体中文汉化插件，Fork 自 [Krimoire/omp-zh](https://github.com/Krimoire/omp-zh)。仅翻译界面文案，不改官方二进制、配置键名、命令名或模型输出，运行时零网络请求。
 
 ## 安装与更新
 
@@ -35,7 +35,7 @@ omp plugin uninstall omp-zh
 | `/zh-cn doctor` | 自检覆盖率与版本差异 |
 | `/zh-cn capture on\|off` | 收集未命中词表的界面文案 |
 
-## 覆盖范围（omp 19.8.12）
+## 覆盖范围（omp 19.8.14）
 
 | 类别 | 覆盖率 |
 |---|---|
@@ -43,7 +43,7 @@ omp plugin uninstall omp-zh
 | 选项标签 | 572 / 572（100%） |
 | 选项说明 | 597 / 597（100%） |
 | 设置分组 | 64 / 64（100%） |
-| 命令与子命令 | 264 / 264（100%） |
+| 命令与子命令 | 265 / 265（100%） |
 | 界面文案 & `/wrapped` | 248 / 248（100%） |
 
 不译命令名、配置键、枚举值与专名（`scripts/proper-nouns.json`）；宿主未导出的设置页顶栏标签页与内部 dialog 暂不支持。

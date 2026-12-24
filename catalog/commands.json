@@ -51,6 +51,7 @@
 	"debug:work": "打开最近 30 秒的火焰图",
 	"delete": "删除当前会话并开始新会话",
 	"dirs": "列出此会话的工作区目录",
+	"dose": "按预设或类似 L43N1087+0.2 的方式，为本次会话中的模型神经元设定剂量",
 	"dump": "将会话对话记录复制到剪贴板（并将 LLM 请求 JSON 写入 tmp）",
 	"dump:all": "写入一个 zip，包含主对话记录、LLM 请求 JSON 以及每个 Subagent 各一个文件",
 	"dump:anon": "写入一个匿名化会话 JSONL 的 zip（内容已脱敏，元数据保留）以及 Subagent",

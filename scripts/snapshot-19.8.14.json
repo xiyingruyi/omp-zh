@@ -1,12 +1,12 @@
 {
-	"ompVersion": "19.8.12",
-	"generatedAt": "2026-12-23T18:39:01.542Z",
+	"ompVersion": "19.8.14",
+	"generatedAt": "2026-12-24T09:01:20.279Z",
 	"source": "ci-probe",
 	"stats": {
-		"settings": 725,
+		"settings": 727,
 		"settingsWithUi": 548,
 		"optionsTotal": 904,
-		"commands": 96,
+		"commands": 97,
 		"subcommands": 168
 	},
 	"settings": [
@@ -716,6 +716,15 @@
 		},
 		{
 			"id": "task.agentCacheRetentionOverrides",
+			"tab": null,
+			"group": null,
+			"label": null,
+			"description": null,
+			"warning": null,
+			"options": null
+		},
+		{
+			"id": "task.agentSpotlightOverrides",
 			"tab": null,
 			"group": null,
 			"label": null,
@@ -5329,7 +5338,7 @@
 			"tab": "interaction",
 			"group": "Input",
 			"label": "Steering Target",
-			"description": "What Enter does while the agent works: steer sends the message to the agent; aside answers it right away in the agent's voice, from one side conversation per run, and steers the agent only with requests it must act on",
+			"description": "What Enter does while the agent works: steer sends the message to the agent; aside answers it right away in the agent's voice, from one side conversation per run, and steers the agent only with requests it must act on (press Enter twice quickly to send straight to the agent)",
 			"warning": null,
 			"options": null
 		},
@@ -11148,6 +11157,15 @@
 			"options": null
 		},
 		{
+			"id": "spotlight.experiment.find",
+			"tab": null,
+			"group": null,
+			"label": null,
+			"description": null,
+			"warning": null,
+			"options": null
+		},
+		{
 			"id": "spotlight.experiment.holdout",
 			"tab": null,
 			"group": null,
@@ -11564,6 +11582,13 @@
 					"description": "a non-negative integer"
 				}
 			]
+		},
+		{
+			"name": "dose",
+			"description": "Dose the model's neurons for this session, by preset or like L43N1087+0.2",
+			"aliases": [],
+			"dynamicDescription": false,
+			"subcommands": []
 		},
 		{
 			"name": "effort",
