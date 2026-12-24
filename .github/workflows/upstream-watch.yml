@@ -2,8 +2,8 @@ name: Upstream OMP Auto-Sync
 
 on:
   schedule:
-    # 每 30 分钟错峰巡检一次 can1357/oh-my-pi 最新 release，避开整点 0 分调度高峰
-    - cron: "17,47 * * * *"
+    # 日常由 Cloudflare Worker（scripts/cf-watcher，每 15 分钟）按需触发 workflow_dispatch；此处保留每天 1 次兜底
+    - cron: "23 3 * * *"
   workflow_dispatch:
     inputs:
       target_version:
