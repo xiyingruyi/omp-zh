@@ -565,7 +565,7 @@ function localizeOptionsArray(
 
 
 /** 随包发的快照只作校准基线；运行时按宿主版本另有 `snapshot-<版本>.json`。 */
-const SNAPSHOT_FILE_NAME = "snapshot-19.9.1.json";
+const SNAPSHOT_FILE_NAME = "snapshot-19.9.2.json";
 
 /**
  * 仓库根。

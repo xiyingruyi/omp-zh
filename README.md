@@ -2,7 +2,7 @@
 
 > 个人自用项目，由 AI Agent 制作与维护，按个人使用节奏随 `omp` 版本更新。
 
-[oh-my-pi](https://github.com/can1357/oh-my-pi)（`omp`）**19.9.1** 的简体中文汉化插件，Fork 自 [Krimoire/omp-zh](https://github.com/Krimoire/omp-zh)。仅翻译界面文案，不改官方二进制、配置键名、命令名或模型输出，运行时零网络请求。
+[oh-my-pi](https://github.com/can1357/oh-my-pi)（`omp`）**19.9.2** 的简体中文汉化插件，Fork 自 [Krimoire/omp-zh](https://github.com/Krimoire/omp-zh)。仅翻译界面文案，不改官方二进制、配置键名、命令名或模型输出，运行时零网络请求。
 
 ## 安装与更新
 
@@ -42,7 +42,7 @@ TUI 内等价路径：先执行 `/marketplace update`（或 `/marketplace update
 | `/zh-cn doctor` | 自检覆盖率与版本差异 |
 | `/zh-cn capture on\|off` | 收集未命中词表的界面文案 |
 
-## 覆盖范围（omp 19.9.1）
+## 覆盖范围（omp 19.9.2）
 
 | 类别 | 覆盖率 |
 |---|---|

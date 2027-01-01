@@ -1,8 +1,8 @@
 {
   "name": "omp-zh",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "private": true,
-  "description": "oh-my-pi 19.9.1 简体中文汉化扩展（设置面板、斜杠命令说明、补全说明、界面文案）",
+  "description": "oh-my-pi 19.9.2 简体中文汉化扩展（设置面板、斜杠命令说明、补全说明、界面文案）",
   "license": "MIT",
   "type": "module",
   "engines": {
